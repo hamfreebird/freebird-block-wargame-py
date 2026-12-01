@@ -483,6 +483,11 @@ class AIPlanner:
             return None
         fm = unit.fire_mission
         if fm is not None and fm.ready:
+            # P8（第七轮）：本回合发射次数用尽时直接退出。此前不检查
+            # shots_left，同一射手对同一目标单回合重试最多 7 次，
+            # 全部被引擎以"发射次数已用尽"拒绝，白白占掉动作槽。
+            if unit.shots_left <= 0:
+                return None
             # 射界就绪：对射界内已跟踪目标开火
             for e in state.enemies_of(self.side):
                 if not e.alive:

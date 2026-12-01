@@ -425,8 +425,8 @@ def draw_debrief(s: pygame.Surface, d: DebriefData, mouse: tuple[int, int],
     pygame.draw.rect(s, T.PANEL_SUNK, curve, border_radius=3)
     _draw_vp_curve(s, curve, d.vp_curve)
 
-    # 要点
-    hy = curve.bottom + T.m(12)
+    # 要点（P34：大字号/小窗口下不要压到按钮）
+    hy = min(curve.bottom + T.m(12), btn.top - T.m(8) - 3 * T.m(16))
     T.draw_text(s, tr("over.highlights"), (r.x + T.m(26), hy), 12, T.CYAN, bold=True)
     text_x = r.x + T.m(76)
     for i, line in enumerate(d.highlights[:3]):

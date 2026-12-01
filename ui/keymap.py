@@ -53,8 +53,11 @@ def hotkey_label(cfg: UserConfig, action: str) -> str:
         return ""
     if name.startswith("f") and name[1:].isdigit():
         return name.upper()
+    # P20（第七轮）：原先把「空格/回车」写死中文，英文界面顶栏角标会出现
+    # 中文。改走语言词条（i18n 在 8 个语言文件里都有 key.space/key.return）。
+    from .keymap_i18n import key_label
     special = {
-        "space": "空格", "return": "回车", "escape": "Esc", "tab": "Tab",
+        "space": key_label("space"), "return": key_label("return"), "escape": "Esc", "tab": "Tab",
         "left": "←", "right": "→", "up": "↑", "down": "↓",
         "left shift": "LShift", "right shift": "RShift",
     }

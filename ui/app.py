@@ -295,7 +295,10 @@ class App:
         # 前的 VP / carryover，避免败方残部被继承、历史 VP 被二次累加。
         self.campaign_retry: bool = False
         self._campaign_entry_snapshot: tuple[dict, list] | None = None
-        self.campaigns: list[CampaignDef] = []
+        # P24（第七轮）：此前初始化成 []，而 _draw_campaign_menu 用
+        # hasattr 判断是否需要扫描——属性一定存在，扫描永不执行，
+        # 首次启动战役列表恒为空。这里直接扫描。
+        self.campaigns: list[CampaignDef] = list_campaigns()
         self.show_campaign_menu: bool = False
 
         # -- v1.4：简报与战斗回顾 --
@@ -737,6 +740,9 @@ class App:
         try:
             self.cfg.save()
             self.keymap = build_reverse(self.cfg)
+            # P32（第七轮）：按钮的 hotkey 角标只在 _build_buttons 里读取，
+            # 改键后不重建就会一直显示旧键。
+            self._build_buttons()
             self.set_status(tr("ui.st.keymap_saved"), 3)
         except ConfigError as exc:
             self.set_status(str(exc), 5)
@@ -1634,11 +1640,15 @@ class App:
 
 
         if first_run:
+            # P36（第七轮）：原坐标用了背景网格循环残留的 y（920 高时
+            # 画到 y=1102，屏幕外）。固定在底部提示上方。
             T.draw_text(s, tr("ui.first_run_hint"),
-                        (60, y + 190), 12, T.GREEN)
+                        (60, self.h - T.m(160)), 12, T.GREEN)
 
         tips = [tr("ui.menu.tip_data"), tr("ui.menu.tip_controls")]
-        yy = self.h - 92
+        # P34（第七轮）：提示原先画在 h-92/h-72，与按钮行（底边 h-29）
+        # 在大字号 + 最小窗口下重叠。上移到按钮上方。
+        yy = self.h - T.m(128)
         for t in tips:
             T.draw_text(s, t, (60, yy), 12, T.TEXT_HINT)
             yy += 20
@@ -1662,6 +1672,16 @@ class App:
     def start_game(self) -> None:
         if not self.scenarios:
             return
+        # P25（第七轮）：普通开局必须清空战役状态。此前 completion 后
+        # self.campaign 仍留着，普通对局会被 _game_over 当战役结算；
+        # 完成整个战役后再赢普通局，_campaign_step_complete 的
+        # steps[step_index] 越界直接 IndexError。
+        # 战役每关走 _start_campaign_step，不经过这里，清空是安全的。
+        self.campaign = None
+        self.campaign_progress = None
+        self.campaign_pending = False
+        self.campaign_retry = False
+        self._campaign_entry_snapshot = None
         path = self.scenarios[self.menu_index]["path"]
         try:
             scenario = load_scenario(path, ARMORY)
@@ -1908,6 +1928,10 @@ class App:
             self.reachable = rules.flood_reachable(self.state, u)
             self.reachable.pop((u.x, u.y), None)
             self.bring_into_view(u.x, u.y)
+            # P28（第七轮）：键盘光标可见时跟随选中单位。否则 Tab 之后
+            # 按 Enter 会把新单位移动到旧光标位置（移动不可撤销）。
+            if getattr(self, "cursor_visible", False):
+                self.cursor = (u.x, u.y)
             self._tutorial_note("select_unit")
         else:
             self.reachable = {}
@@ -2414,7 +2438,11 @@ class App:
                         self._replay_dialog.close_requested = False
                         self._replay_dialog = None
                 return
-            if k in (pygame.K_RETURN, pygame.K_KP_ENTER):
+            if k == pygame.K_F1:
+                # P35（第七轮）：菜单提示写着"F1 查看规则"，但菜单分支
+                # 在帮助分发之前就 return 了。这里显式处理。
+                self.show_help = True
+            elif k in (pygame.K_RETURN, pygame.K_KP_ENTER):
                 self.start_game()
             elif k == pygame.K_ESCAPE:
                 self.running = False
@@ -2453,6 +2481,16 @@ class App:
                 pygame.K_PAGEUP: -260, pygame.K_PAGEDOWN: 260,
                 pygame.K_HOME: -99999, pygame.K_END: 99999,
             }[k])
+            return
+
+        # P23（第七轮）：结算界面必须屏蔽全局浮层。绘制顺序是
+        # over 最后（盖住 help/menu/settings），按键顺序却是 menu 最先，
+        # 于是 F10 会打开看不见的菜单，Enter 激活"保存槽位 1"覆盖存档。
+        # 结算时直接丢弃这些动作，只保留下面的 Enter/Esc 结算分支。
+        if self.mode == "over" and action in (
+                "help", "system_menu", "quick_save", "quick_load"):
+            self.show_menu = False
+            self.show_help = False
             return
 
         # 绑定可配置的动作（帮助 / 存读档 / 系统菜单）
@@ -2503,12 +2541,16 @@ class App:
                     self.mode = "menu"
                     self._scan_campaigns()
                 return
-            if k == pygame.K_RETURN:
+            # P29（第七轮）：小键盘用户此前无法返回（只认主 Enter）；
+            # Esc 直接 running=False 会让人误退程序。统一为回主菜单。
+            if k in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE):
                 self.mode = "menu"
                 self._scan_scenarios()
                 self._scan_campaigns()
             elif k == pygame.K_ESCAPE:
-                self.running = False
+                self.mode = "menu"
+                self._scan_scenarios()
+                self._scan_campaigns()
             return
 
         # 作战简报：回车关闭，其余按键忽略
@@ -2989,6 +3031,9 @@ class App:
         if self.cursor_visible and self.mapview is not None and self.state is not None:
             if self.state.map.in_bounds(*self.cursor):
                 r = self.mapview.grid_to_rect(*self.cursor)
+                # P30（第七轮）：亮色主题下琥珀压森林只有 2.35:1。
+                # 先画深色外框再画琥珀内线，任何底色上都能分辨。
+                pygame.draw.rect(s, (16, 18, 24), r, width=3)
                 pygame.draw.rect(s, T.AMBER, r.inflate(-2, -2), width=2)
         if self.pending_facility is not None:
             self.mapview._draw_reticle(s, self.mapview.grid_to_rect(*self.pending_facility))

@@ -464,7 +464,12 @@ class GameState:
         self.selected_uid = unit.uid if unit else None
         if unit:
             ws = unit.usable_weapons()
-            self.selected_weapon = ws[0].id if ws else None
+            ids = [w.id for w in ws]
+            # P27（第七轮）：选中目标时会再次 select()，原实现无条件把武器
+            # 重置为第一件——玩家按 2 选好 PrSM，点目标后又变回 GMLRS。
+            # 已选武器仍可用就保留，否则才退回第一件。
+            if self.selected_weapon not in ids:
+                self.selected_weapon = ids[0] if ids else None
         else:
             self.selected_weapon = None
 

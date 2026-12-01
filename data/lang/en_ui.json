@@ -116,6 +116,8 @@
  "env.wind_se": "SE",
  "env.wind_sw": "SW",
  "env.wind_w": "W",
+ "key.return": "Enter",
+ "key.space": "Space",
  "settings.ai_commander": "AI commander",
  "settings.motion": "Motion",
  "ui.ai.directive_fmt": "Commander's intent: %s",

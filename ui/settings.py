@@ -626,9 +626,11 @@ class SettingsPanel:
                     pygame.draw.rect(s, T.AMBER, row, 1, border_radius=3)
                     key = "…"
                     kcol = T.AMBER
-                elif key in conflicts.get(self.cfg.key_for(action), []):
+                # P33（第七轮）：key 是显示名（"空格"），conflicts 的键是
+                # 原始键名、值是动作 ID 列表——原比较恒假，红色永不出现。
+                elif action in conflicts.get(self.cfg.key_for(action), []):
                     kcol = T.RED
-                elif key == DEFAULT_BINDINGS.get(action):
+                elif self.cfg.key_for(action) == DEFAULT_BINDINGS.get(action):
                     kcol = T.TEXT_DIM
                 else:
                     kcol = T.CYAN
