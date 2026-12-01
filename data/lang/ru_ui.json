@@ -421,7 +421,7 @@
  "ui.motion.reduced": "Сниженная",
  "ui.motion_mode.name.full": "Полная",
  "ui.motion_mode.name.reduced": "Сниженная",
- "ui.mp_fmt": "Движение %.1f/%.1f",
+ "ui.mp_fmt": "Движение %s/%s",
  "ui.msg.ally_occupied": "На клетке союзное подразделение (авиация — только на аэродромах)",
  "ui.msg.armory_saved": "Арсенал сохранён",
  "ui.msg.campaign_created": "Кампания создана",

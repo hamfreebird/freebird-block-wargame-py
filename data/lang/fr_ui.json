@@ -421,7 +421,7 @@
  "ui.motion.reduced": "Réduites",
  "ui.motion_mode.name.full": "Complètes",
  "ui.motion_mode.name.reduced": "Réduites",
- "ui.mp_fmt": "Mouvement %.1f/%.1f",
+ "ui.mp_fmt": "Mouvement %s/%s",
  "ui.msg.ally_occupied": "Unité alliée sur cette case (seuls les aérodromes empilent les aéronefs)",
  "ui.msg.armory_saved": "Arsenal enregistré",
  "ui.msg.campaign_created": "Campagne créée",

@@ -834,6 +834,23 @@ def draw_text(surface: pygame.Surface, s: str, pos: tuple[int, int], size: int =
     return rect
 
 
+#: 小数点为逗号的语言（P21，第七轮发现 / 第八轮实施）
+_COMMA_DECIMAL = {"de", "es", "fr", "ru"}
+
+
+def fmt_num(value: float, spec: str = "%.1f") -> str:
+    """按当前语言格式化小数。
+
+    不用 locale.setlocale——它会全局影响其他模块的格式化，且在
+    Windows 上需要先 import locale 并处理线程安全。这里只换小数点。
+    """
+    from core.i18n import current_language
+    out = spec % value
+    if current_language() in _COMMA_DECIMAL:
+        out = out.replace(".", ",")
+    return out
+
+
 def text_width(s: str, size: int = 13, bold: bool = False, mono: bool = False) -> int:
     """文字宽度。`size` 同样是基准字号——测量与绘制必须走同一换算，
     否则放大档位下「算出来放得下」会在画的时候顶出去。"""

@@ -421,7 +421,7 @@
  "ui.motion.reduced": "Reducido",
  "ui.motion_mode.name.full": "Completo",
  "ui.motion_mode.name.reduced": "Reducido",
- "ui.mp_fmt": "Movimiento %.1f/%.1f",
+ "ui.mp_fmt": "Movimiento %s/%s",
  "ui.msg.ally_occupied": "Unidad aliada en esta casilla (solo aeródromos apilan aviones)",
  "ui.msg.armory_saved": "Arsenal guardado",
  "ui.msg.campaign_created": "Campaña creada",

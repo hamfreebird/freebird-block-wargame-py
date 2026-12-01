@@ -421,7 +421,7 @@
  "ui.motion.reduced": "减弱",
  "ui.motion_mode.name.full": "完整",
  "ui.motion_mode.name.reduced": "减弱",
- "ui.mp_fmt": "机动 %.1f/%.1f",
+ "ui.mp_fmt": "机动 %s/%s",
  "ui.msg.ally_occupied": "该格已有同阵营单位（仅机场可叠放航空兵）",
  "ui.msg.armory_saved": "武器库已保存",
  "ui.msg.campaign_created": "已新建战役",

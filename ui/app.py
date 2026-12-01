@@ -2598,11 +2598,38 @@ class App:
                 self.confirm_fire()
             elif self.cursor_visible and st.phase == "player" and not st.over:
                 self._activate_at(self.cursor)
+        # P26（第八轮，最小版）：页签与齐射此前只能鼠标。
+        # 用 [ ] 循环三个页签、, . 调整齐射发数——覆盖"态势页/日志
+        # 不可达"这个核心断点；行动按钮的焦点环需要先统一矩形缓存，
+        # 留待专门一轮。
+        elif k in (pygame.K_LEFTBRACKET, pygame.K_RIGHTBRACKET):
+            order = ["unit", "ops", "log"]
+            if self.tab in order:
+                i = order.index(self.tab) + (1 if k == pygame.K_RIGHTBRACKET else -1)
+                self.tab = order[i % len(order)]
+            else:
+                self.tab = "unit"
+        # 注意不能用 - / = ：那两个键在缩放分支里已经提前 return。
+        elif k in (pygame.K_COMMA, pygame.K_PERIOD) and st.phase == "player":
+            cap = 1
+            u = st.selected_unit()
+            if u is not None:
+                w = u.weapon_by_id(st.selected_weapon or "")
+                if w is not None:
+                    cap = max(1, min(int(w.max_salvo), u.ammo.get(w.id, 0)))
+            step = -1 if k == pygame.K_COMMA else 1
+            st.salvo_setting = max(1, min(cap, st.salvo_setting + step))
         elif action.startswith("weapon_") and action[7:].isdigit():
             idx = int(action[7:]) - 1
-            ws = st.selected_unit().usable_weapons() if st.selected_unit() else []
-            if idx < len(ws):
-                st.selected_weapon = ws[idx].id
+            # P38（第八轮）：按键编号必须与显示行一致。此前用
+            # usable_weapons()（过滤 0 弹药），界面上却显示全部武器，
+            # 第一件耗尽后所有编号整体前移。改为按 template 顺序取，
+            # 0 弹药的行按键无效（与置灰的视觉一致）。
+            _u = st.selected_unit()
+            if _u is not None:
+                _all = list(_u.template.weapons)
+                if idx < len(_all) and _u.ammo.get(_all[idx].id, 0) > 0:
+                    st.selected_weapon = _all[idx].id
         elif k in (pygame.K_UP, pygame.K_DOWN, pygame.K_LEFT, pygame.K_RIGHT):
             # 方向键移动键盘地图光标（纯键盘导航，鼠标玩家不受影响）
             self._move_cursor(k)
@@ -3638,7 +3665,8 @@ class App:
         # 右侧数值列也是顺序流排：机动 → 出击 → 任务（仅空中单位）。
         # 写死 m(9)/m(22)/m(35) 在放大档位下会互压，因为行高比偏移增长得快。
         ry = r.y + T.m(7)
-        T.draw_text(s, tr("ui.mp_fmt") % (u.mp, u.template.mp,), (r.right - T.m(10), ry), 11,
+        T.draw_text(s, tr("ui.mp_fmt") % (T.fmt_num(u.mp), T.fmt_num(u.template.mp)),
+                    (r.right - T.m(10), ry), 11,
                     T.CYAN if u.mp > 0.1 else T.TEXT_FAINT, anchor="topright", mono=True)
         ry += T.lh(11)
         T.draw_text(s, tr("ui.sortie_fmt") % (u.shots_left, u.template.sortie_shots,),
