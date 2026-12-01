@@ -1644,9 +1644,14 @@ class MapView:
                 continue
             if self.state.view_level(u) is Detection.NONE:
                 continue
-            pygame.draw.rect(surf, T.side_color(u.side),
-                             pygame.Rect(int(ox + u.x * cell), int(oy + u.y * cell),
-                                         max(2, int(cell)), max(2, int(cell))))
+            # P40（第七轮）：主视图有敌我切角，缩略图此前只有色相。
+            # 敌方画空心（描边），蓝黄色觉障碍下也能区分。
+            rr = pygame.Rect(int(ox + u.x * cell), int(oy + u.y * cell),
+                             max(2, int(cell)), max(2, int(cell)))
+            if u.side is not self.state.player_side and T.shape_cues():
+                pygame.draw.rect(surf, T.side_color(u.side), rr, 1)
+            else:
+                pygame.draw.rect(surf, T.side_color(u.side), rr)
         # 视窗框
         md_w = md.width * self.tile
         vx = (-self.ox / md_w) if md_w else 0

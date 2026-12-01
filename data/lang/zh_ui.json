@@ -116,6 +116,8 @@
  "env.wind_se": "东南",
  "env.wind_sw": "西南",
  "env.wind_w": "西",
+ "key.return": "回车",
+ "key.space": "空格",
  "settings.ai_commander": "AI 指挥官",
  "settings.motion": "动效",
  "ui.ai.directive_fmt": "指挥官决心：%s",

@@ -90,7 +90,7 @@ TACTICAL = Theme(
     grid=(20, 27, 37),
     text=(210, 224, 238),
     text_dim=(126, 145, 166),
-    text_faint=(76, 92, 112),
+    text_faint=(112, 128, 150),
     text_hint=(126, 145, 166),
     cyan=(94, 231, 224),
     blue=(78, 156, 255),
@@ -131,7 +131,7 @@ LIGHT = Theme(
     grid=(214, 220, 228),
     text=(26, 32, 42),
     text_dim=(88, 98, 112),
-    text_faint=(134, 144, 158),
+    text_faint=(88, 98, 112),
     text_hint=(88, 98, 112),
     cyan=(10, 112, 118),
     blue=(38, 96, 196),
@@ -175,7 +175,7 @@ DEUTERAN = Theme(
     grid=(22, 30, 40),
     text=(216, 226, 238),
     text_dim=(132, 148, 168),
-    text_faint=(84, 98, 118),
+    text_faint=(118, 132, 152),
     text_hint=(132, 148, 168),
     cyan=(120, 214, 232),
     blue=(94, 168, 255),
@@ -216,7 +216,7 @@ PROTAN = Theme(
     grid=(21, 29, 39),
     text=(212, 224, 236),
     text_dim=(128, 146, 166),
-    text_faint=(80, 96, 116),
+    text_faint=(116, 130, 150),
     text_hint=(128, 146, 166),
     cyan=(110, 220, 226),
     blue=(96, 172, 255),
@@ -735,7 +735,7 @@ _text_cache_bytes = 0
 _CN_CHARS = re.compile(
     "[\u3000-\u303f\u3040-\u30ff\u3100-\u312f\u31a0-\u31bf"
     "\u3400-\u4dbf\u4e00-\u9fff\uff00-\uffef"
-    "\uac00-\ud7af\u1100-\u11ff]"
+    "\uac00-\ud7af\u1100-\u11ff\u3130-\u318f]"
 )
 
 
