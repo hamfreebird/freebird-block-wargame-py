@@ -136,14 +136,32 @@ class AIPlanner:
         # 航空兵：在基地且油未满时停留补给，不再出击
         if unit.domain is Domain.AIR and unit.fuel < 0.98:
             if rules.service_tile(state, unit) is not None:
+                if unit.uid in self.returning:
+                    self.returning.discard(unit.uid)
+                    self.assign.pop(unit.uid, None)
                 return None
 
         ew = self._ew_decision(state, unit)
         if ew is not None:
             return ew
 
+        # P7（第八轮）：断补给单位回最近的己方补给点，而不是继续前压。
+        # 实测基线里断补给单位下一回合前压 50 次、后撤 13 次。
+        # 只对连续断补给 >=1 回合的地面/水面单位生效，避免正常推进被打断。
+        if unit.supply_dry >= 2 and unit.domain in (Domain.LAND, Domain.INFRA,
+                                                    Domain.SEA, Domain.SUB):
+            if rules.service_tile(state, unit) is not None:
+                return None          # 已在补给点：停留
+            spot = self._nearest_supply(state, unit)
+            if spot is not None and (unit.x, unit.y) != spot:
+                path = rules.find_path(state, unit, spot)
+                if path and len(path) > 1:
+                    return AIAction("move", unit.uid, path=path,
+                                    note=f"{unit.name} 断补给，回撤补给")
+
         # 电子战单位投放诱饵，制造假目标牵制对方火力
-        if unit.decoy_left > 0 and unit.uid not in self.decoy_done:
+        if unit.decoy_left > 0 and unit.uid not in self.decoy_done \
+                and tactics.decoy_worth(state, self.side, unit):
             spot = self._decoy_spot(state, unit)
             if spot is not None:
                 self.decoy_done.add(unit.uid)
@@ -336,8 +354,12 @@ class AIPlanner:
                 if not p.ok:
                     continue
                 val = p.pk * (1.0 - p.intercept_pk) * p.damage
-                val += enemy.template.cost / 90.0
-                val += (1.0 - enemy.hp_ratio) * 2.5
+                # P4（第八轮）：加法项此前不受拦截折损——卫星 cost=500
+                # 直接贡献 5.56 分，压过一切地面目标（海峡实测 100% 火力
+                # 打卫星）。用可达性折扣削弱"打不着的高价值目标"。
+                disc = 1.0 - 0.6 * p.intercept_pk
+                val += (enemy.template.cost / 90.0) * disc
+                val += (1.0 - enemy.hp_ratio) * 2.5 * disc
                 # 斩首加成：优先打「打掉之后能让我们多拿分」的目标——
                 # 敌方据点的守卫、能压制我方的防空。
                 # 否则 AI 会把弹药浪费在无关紧要的目标上。
@@ -351,6 +373,11 @@ class AIPlanner:
                     val *= 2.2
                 if already > 0:
                     val += self._follow_up_bonus(state, unit, enemy, w, already)
+                    # P5（第八轮）：已投入越多，继续加注的价值越低。
+                    # 实测蓝方 13 次打同一辆 T90M（占其全部开火 43%），
+                    # 该车终局仍有 18.7% 血量。除以 (1+投入/血量) 后，
+                    # 打不动的硬目标会自然让位。
+                    val /= (1.0 + already / max(1.0, enemy.hp))
                 if val > best_val:
                     best_val, best = val, (enemy, w, val)
         return best
@@ -749,6 +776,20 @@ class AIPlanner:
         return best
 
 
+    def _nearest_supply(self, state: "GameState", unit: Unit) -> tuple[int, int] | None:
+        """最近的己方补给地块（地面单位用：枢纽 / 机场 / 指挥部 / 港口）。"""
+        best: tuple[int, int] | None = None
+        bd = 1e9
+        want = (Facility.DEPOT, Facility.AIRBASE, Facility.HQ)
+        if unit.domain in (Domain.SEA, Domain.SUB):
+            want = (Facility.PORT,)
+        for t in state.map.iter_tiles():
+            if t.facility in want and t.owner is unit.side and t.operational:
+                d = rules.dist((unit.x, unit.y), (t.x, t.y))
+                if d < bd:
+                    bd, best = d, (t.x, t.y)
+        return best
+
     def _nearest_base(self, state: "GameState", unit: Unit) -> tuple[int, int] | None:
         """最近的己方可用机场（或航母）。"""
         best: tuple[int, int] | None = None
@@ -756,8 +797,17 @@ class AIPlanner:
         for t in state.map.iter_tiles():
             if t.facility is Facility.AIRBASE and t.owner is unit.side and t.operational:
                 d = rules.dist((unit.x, unit.y), (t.x, t.y))
-                if d < bd:
-                    bd, best = d, (t.x, t.y)
+                if d >= bd:
+                    continue
+                if (unit.x, unit.y) != (t.x, t.y):
+                    air_here = sum(1 for u in state.units_at(t.x, t.y)
+                                   if u.alive and u.domain is Domain.AIR
+                                   and u.side is unit.side)
+                    inbound = sum(1 for uid in self.returning
+                                  if self.assign.get(uid) == (t.x, t.y))
+                    if air_here + inbound >= rules.AIRBASE_CAPACITY:
+                        continue
+                bd, best = d, (t.x, t.y)
         if best is not None:
             return best          # 固定机场优先：航母在机动，追着跑会耗尽燃油
         for u in state.units:
@@ -773,20 +823,25 @@ class AIPlanner:
         """按剩余航程动态判断是否需要返场（避免"油量够飞回但路径更远"导致的坠毁）。"""
         if unit.domain is not Domain.AIR:
             return False
+        if unit.fuel < 0.32:
+            return True
         base = self._nearest_base(state, unit)
         if base is None:
             return False
-        # 半箱以下一律返场，避免在临界值附近来回摆动
-        if unit.fuel < 0.45:
-            return True
         # 空中移动按 8 邻域计价，对角为 1.414 倍，故用 1.42 折算实际机动消耗
         cost = rules.dist((unit.x, unit.y), base) * 1.42
         turns_needed = cost / max(1.0, unit.template.mp)
-        reserve = turns_needed * self.FUEL_DRAIN + 0.30
+        reserve = turns_needed * self.FUEL_DRAIN + 0.32
         return unit.fuel < min(0.94, reserve)
 
     def _assign_for(self, state: "GameState", unit: Unit) -> tuple[int, int] | None:
         """为单位分配一个固定目标点，避免逐回合摇摆。"""
+        if self._needs_return(state, unit):
+            _b = self._nearest_base(state, unit)
+            if _b is not None:
+                self.assign[unit.uid] = _b
+                self.returning.add(unit.uid)
+                return _b
         if unit.uid in self.assign:
             cur = self.assign[unit.uid]
             if not self.deep or unit.uid in self._switch_checked:
@@ -799,14 +854,6 @@ class AIPlanner:
                 self.assign.pop(unit.uid, None)
             else:
                 return cur
-
-        # 航空兵按剩余航程判断是否返场
-        if self._needs_return(state, unit):
-            base = self._nearest_base(state, unit)
-            if base is not None:
-                self.assign[unit.uid] = base
-                self.returning.add(unit.uid)
-                return base
 
         # 空中平台以「猎歼」为主：优先扑向已识别的敌方高价值目标
         if unit.domain is Domain.AIR:

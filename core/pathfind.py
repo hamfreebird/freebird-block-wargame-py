@@ -47,9 +47,7 @@ def can_end_at(state: "GameState", unit: Unit, pos: tuple[int, int]) -> bool:
     air_occ = [u for u in occ if u.domain is Domain.AIR]
 
     if unit.domain is Domain.AIR:
-        # 空中单位：与地面/水面单位共存无妨；与其它空军同格才看容量
-        if ground_occ or sea_occ or sub_occ:
-            return True
+        # 变体A：去掉地面单位早退，容量照查
         tile = state.map.at(pos[0], pos[1])
         if tile is not None and tile.facility is Facility.AIRBASE and tile.owner is unit.side \
                 and tile.operational:
@@ -444,13 +442,17 @@ def _wide_field_limit(state: "GameState") -> float:
 
 
 def path_cost_to(state: "GameState", unit: Unit,
-                 goal: tuple[int, int]) -> float | None:
+                 goal: tuple[int, int], limit: float | None = None) -> float | None:
     """单位到目标的**实际路径成本**；不可达返回 None。
 
     AI 用它判断「这个目标点我够得着吗」——直线距离会骗人：
     隔着海的两点直线很近，绕行却可能要走几百格。
+
+    `limit`（第八轮 P10）：可选上限。注意它参与距离场缓存 key，
+    传不同值会让缓存失效——实测传 `mp*6+40` 反而把 strait 的 p95
+    从 137ms 推到 299ms，因此调用方目前不传。
     """
-    f = field_to_goal(state, unit, goal, ignore_units=True)
+    f = field_to_goal(state, unit, goal, limit=limit, ignore_units=True)
     return f.get((unit.x, unit.y))
 
 

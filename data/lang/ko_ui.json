@@ -421,7 +421,7 @@
  "ui.motion.reduced": "줄임",
  "ui.motion_mode.name.full": "전체",
  "ui.motion_mode.name.reduced": "줄임",
- "ui.mp_fmt": "기동점 %.1f/%.1f",
+ "ui.mp_fmt": "기동점 %s/%s",
  "ui.msg.ally_occupied": "같은 진영 부대가 있어 배치할 수 없습니다 (항공기는 비행장만)",
  "ui.msg.armory_saved": "무기고를 저장했습니다",
  "ui.msg.campaign_created": "전역을 만들었습니다",

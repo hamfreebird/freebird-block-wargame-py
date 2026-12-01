@@ -422,7 +422,7 @@
  "ui.motion.reduced": "Reduziert",
  "ui.motion_mode.name.full": "Voll",
  "ui.motion_mode.name.reduced": "Reduziert",
- "ui.mp_fmt": "Bewegung %.1f/%.1f",
+ "ui.mp_fmt": "Bewegung %s/%s",
  "ui.msg.ally_occupied": "Verbündete Einheit auf diesem Feld (nur Flugplätze stapeln Luftfahrzeuge)",
  "ui.msg.armory_saved": "Waffenkammer gespeichert",
  "ui.msg.campaign_created": "Kampagne erstellt",

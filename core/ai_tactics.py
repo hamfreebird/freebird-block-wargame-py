@@ -56,6 +56,9 @@ def evaluate_reach(state: "GameState", unit: Unit,
     用**真实路径成本**而非直线距离——这是整个战术库的地基。
     直线距离会骗人：海岛与大陆直线只隔十几格，绕行却可能超过 200。
     """
+    # P10（第八轮）：曾试过传 limit 缩小搜索范围，实测反而更慢——
+    # limit 参与 field 缓存 key，每个单位的值不同导致 key 爆炸
+    # （strait p95 137→299ms）。回退为全图，性能优化留待后续。
     cost = rules.path_cost_to(state, unit, target)
     if cost is None:
         return Reach(None, False)
@@ -728,7 +731,9 @@ def decoy_worth(state: "GameState", side: Side, unit: Unit) -> bool:
     诱饵的价值在于**把精确制导弹药引开**——所以只在
     「敌方有精确制导武器 且 我方重要单位暴露」时才值得。
     """
-    if not unit.template.decoy_types:
+    # 第八轮：字段名实际是 decoy_charges（UnitTemplate），原写 decoy_types
+    # 会让这个函数一被调用就 AttributeError——这也解释了它为什么一直没被接线。
+    if unit.template.decoy_charges <= 0:
         return False
     # 敌方是否有精确制导能力
     guided = False
@@ -736,7 +741,11 @@ def decoy_worth(state: "GameState", side: Side, unit: Unit) -> bool:
         if not e.alive:
             continue
         for w in e.usable_weapons():
-            if w.guidance.name in ("PRECISE", "SATELLITE"):
+            # 第八轮：Guidance 枚举里没有 PRECISE/SATELLITE（实际是
+            # GPS_INS/RADAR_ACTIVE/RADAR_SEMI/LASER/ANTI_RADIATION）。
+            # 原判断恒假，配合错字段名，这函数从未生效过。
+            if w.guidance.name in ("GPS_INS", "RADAR_ACTIVE", "RADAR_SEMI",
+                                   "LASER", "ANTI_RADIATION"):
                 guided = True
                 break
         if guided:
@@ -747,7 +756,9 @@ def decoy_worth(state: "GameState", side: Side, unit: Unit) -> bool:
     for u in state.units_of(side):
         if not u.alive or u is unit:
             continue
-        if u.template.cost >= 150 and u.hp_ratio > 0.5:
+        # 第八轮：原阈值 cost>=150 让几乎所有图都判 False（实测诱饵投放
+        # 从 31 个掉到 0 个）。改为"任一有价值的己方单位暴露"即可。
+        if u.template.cost >= 80 and u.hp_ratio > 0.4:
             return True
     return False
 
