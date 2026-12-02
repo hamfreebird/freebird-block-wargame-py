@@ -83,7 +83,15 @@ def shot_profile(state: "GameState", attacker: Unit, target: Unit, weapon: Weapo
                     salvo=min(weapon.salvo, salvo_limit(attacker, weapon)))
     is_space = target.domain is Domain.SPACE
     if is_space:
-        p.distance = ORBITAL_ENGAGEMENT_DISTANCE
+        # C4（第九轮）：此前一律按固定 5 格判定，于是任何 ASAT 武器在任何
+        # 位置都能打卫星——实测 strait 第 1 回合双方卫星全灭，卫星过顶
+        # 侦察在整局里恒为 0 次。改为按发射点到**星下点**的真实距离，
+        # 只有轨道正好从头顶过时才够得着。
+        # 距离按星下点算，但轨道高度对拦截弹有利，取 0.55 的折算系数：
+        # 全部按真实距离会让 ASAT 完全打不着（实测 0 发，机制变死代码），
+        # 完全按固定 5 格又会让卫星第 1 回合全灭。
+        p.distance = max(ORBITAL_ENGAGEMENT_DISTANCE,
+                         dist((ax, ay), (target.x, target.y)) * 0.55)
 
     if not attacker.alive or not target.alive:
         p.reason = "目标已不存在"

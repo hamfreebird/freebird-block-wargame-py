@@ -1,3902 +1,3926 @@
 {
-  "meta": {
-    "name": "联合兵种武器库 · Combined Arms Armory",
-    "version": "1.0",
-    "scale": "1 格 = 12 km，1 回合 = 1 小时",
-    "note": "range 为游戏内平衡射程（格），real_range_km 为现实公开射程，仅作参照展示。"
-  },
-  "sensors": [
-    {
-      "id": "ir_thermal",
-      "kind": "ir",
-      "range": 2.5,
-      "strength": 0.6,
-      "note": "车长/炮长热像仪"
-    },
-    {
-      "id": "ir_pod",
-      "kind": "ir",
-      "range": 3.2,
-      "strength": 0.7,
-      "note": "机载光电吊舱"
-    },
-    {
-      "id": "optical_uav",
-      "kind": "optical",
-      "range": 5.0,
-      "strength": 0.8,
-      "note": "无人机光电侦察"
-    },
-    {
-      "id": "radar_apg81",
-      "kind": "radar",
-      "range": 8.0,
-      "strength": 1.15,
-      "note": "AN/APG-81 AESA",
-      "counter_stealth": 0.1
-    },
-    {
-      "id": "radar_apg70",
-      "kind": "radar",
-      "range": 7.0,
-      "strength": 1.0,
-      "note": "AN/APG-70"
-    },
-    {
-      "id": "radar_patriot",
-      "kind": "radar",
-      "range": 10.0,
-      "strength": 1.2,
-      "note": "AN/MPQ-65",
-      "counter_stealth": 0.15
-    },
-    {
-      "id": "radar_sentinel",
-      "kind": "radar",
-      "range": 5.0,
-      "strength": 0.9,
-      "note": "AN/MPQ-64"
-    },
-    {
-      "id": "radar_tpy2",
-      "kind": "radar",
-      "range": 16.0,
-      "strength": 1.35,
-      "note": "AN/TPY-2 反导预警",
-      "counter_stealth": 0.25
-    },
-    {
-      "id": "radar_aegis",
-      "kind": "radar",
-      "range": 12.0,
-      "strength": 1.2,
-      "note": "SPY-1D 相控阵",
-      "counter_stealth": 0.12
-    },
-    {
-      "id": "radar_e3",
-      "kind": "radar",
-      "range": 22.0,
-      "strength": 1.4,
-      "note": "AN/APY-2 预警雷达",
-      "counter_stealth": 0.22
-    },
-    {
-      "id": "radar_s400",
-      "kind": "radar",
-      "range": 16.0,
-      "strength": 1.3,
-      "note": "91N6E 大鸟",
-      "counter_stealth": 0.18
-    },
-    {
-      "id": "radar_pantsir",
-      "kind": "radar",
-      "range": 4.0,
-      "strength": 0.85,
-      "note": "1RS2-1E"
-    },
-    {
-      "id": "radar_irbis",
-      "kind": "radar",
-      "range": 12.0,
-      "strength": 1.25,
-      "note": "N035 雪豹-E",
-      "counter_stealth": 0.15
-    },
-    {
-      "id": "radar_a50",
-      "kind": "radar",
-      "range": 26.0,
-      "strength": 1.45,
-      "note": "Shmel-M",
-      "counter_stealth": 0.3
-    },
-    {
-      "id": "radar_top_pair",
-      "kind": "radar",
-      "range": 11.0,
-      "strength": 1.1,
-      "note": "顶板雷达",
-      "counter_stealth": 0.12
-    },
-    {
-      "id": "radar_container",
-      "kind": "radar",
-      "range": 22.0,
-      "strength": 1.35,
-      "note": "集装箱超视距雷达",
-      "counter_stealth": 0.65
-    },
-    {
-      "id": "esm_std",
-      "kind": "esm",
-      "range": 7.0,
-      "strength": 0.9,
-      "note": "机载/舰载电子支援"
-    },
-    {
-      "id": "esm_adv",
-      "kind": "esm",
-      "range": 11.0,
-      "strength": 1.05,
-      "note": "战略电子侦察"
-    },
-    {
-      "id": "sonar_hull",
-      "kind": "sonar",
-      "range": 5.0,
-      "strength": 0.9,
-      "note": "舰壳声呐"
-    },
-    {
-      "id": "sonar_sub",
-      "kind": "sonar",
-      "range": 7.0,
-      "strength": 1.05,
-      "note": "拖曳/艇载声呐"
-    },
-    {
-      "id": "radar_klj7a",
-      "kind": "radar",
-      "range": 9.0,
-      "strength": 1.18,
-      "counter_stealth": 0.12,
-      "note": "KLJ-7A 有源相控阵（歼-20 火控雷达）"
-    },
-    {
-      "id": "radar_kj500",
-      "kind": "radar",
-      "range": 24.0,
-      "strength": 1.45,
-      "counter_stealth": 0.33,
-      "note": "KJ-500 数字阵列预警雷达"
-    },
-    {
-      "id": "radar_346b",
-      "kind": "radar",
-      "range": 15.0,
-      "strength": 1.28,
-      "counter_stealth": 0.2,
-      "note": "346B 海之星有源相控阵（055/052D）"
-    },
-    {
-      "id": "radar_381",
-      "kind": "radar",
-      "range": 10.0,
-      "strength": 1.05,
-      "counter_stealth": 0.1,
-      "note": "381 三坐标对空搜索雷达（054A）"
-    },
-    {
-      "id": "radar_vhf",
-      "kind": "radar",
-      "range": 18.0,
-      "strength": 1.25,
-      "counter_stealth": 0.6,
-      "note": "VHF 米波反隐身雷达：波长长，隐身外形失效"
-    },
-    {
-      "id": "ir_irst",
-      "kind": "ir",
-      "range": 6.5,
-      "strength": 1.15,
-      "counter_stealth": 0.05,
-      "note": "机载红外搜索跟踪（IRST）：被动探测，不受雷达干扰"
-    },
-    {
-      "id": "esm_elint",
-      "kind": "esm",
-      "range": 15.0,
-      "strength": 1.2,
-      "note": "战略电子情报侦察"
-    },
-    {
-      "id": "sonar_towed",
-      "kind": "sonar",
-      "range": 9.0,
-      "strength": 1.1,
-      "note": "拖曳线列阵声呐"
-    }
-  ],
-  "weapons": [
-    {
-      "id": "m256_120",
-      "name": "120mm M256 滑膛炮",
-      "kind": "gun",
-      "range_min": 0.4,
-      "range_max": 1.3,
-      "pk": 0.58,
-      "damage": 58,
-      "ammo": 8,
-      "guidance": "optical",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "needs_los": true,
-      "speed": 10.0,
-      "real_range_km": "3 km（直瞄）",
-      "note": "M829A4 尾翼稳定脱壳穿甲弹",
-      "max_salvo": 3
-    },
-    {
-      "id": "m242_25",
-      "name": "25mm M242 机关炮",
-      "kind": "gun",
-      "range_min": 0.3,
-      "range_max": 1.0,
-      "pk": 0.45,
-      "damage": 26,
-      "ammo": 10,
-      "guidance": "optical",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "needs_los": true,
-      "speed": 10.0,
-      "real_range_km": "2 km",
-      "max_salvo": 3
-    },
-    {
-      "id": "tow2b",
-      "name": "BGM-71F 陶式 IIB",
-      "kind": "atgm",
-      "range_min": 0.5,
-      "range_max": 2.2,
-      "pk": 0.62,
-      "damage": 62,
-      "ammo": 4,
-      "guidance": "wire",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "interceptable": false,
-      "speed": 8.0,
-      "real_range_km": "3.75 km",
-      "note": "攻顶模式，免疫多数硬杀伤拦截",
-      "max_salvo": 2
-    },
-    {
-      "id": "m777_155",
-      "name": "155mm M777A2 榴弹炮",
-      "kind": "artillery",
-      "range_min": 1.2,
-      "range_max": 4.0,
-      "pk": 0.42,
-      "damage": 46,
-      "ammo": 5,
-      "guidance": "gps_ins",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "salvo": 2,
-      "min_detection": "classified",
-      "speed": 6.0,
-      "real_range_km": "30 km（M982 神剑 40 km）",
-      "note": "可对识别级目标实施面压制",
-      "max_salvo": 2
-    },
-    {
-      "id": "gmmlrs",
-      "name": "M31 GMLRS 制导火箭",
-      "kind": "mlrs",
-      "range_min": 1.2,
-      "range_max": 4.2,
-      "pk": 0.6,
-      "damage": 46,
+ "meta": {
+  "name": "联合兵种武器库 · Combined Arms Armory",
+  "note": "range 为游戏内平衡射程（格），real_range_km 为现实公开射程，仅作参照展示。",
+  "scale": "1 格 = 12 km，1 回合 = 1 小时",
+  "version": "1.0"
+ },
+ "presets": {
+  "loadouts": [
+   {
+    "desc": "全远程空空挂载，专猎预警机与加油机",
+    "domain": "air",
+    "id": "cap_remote",
+    "name": "远程制空",
+    "weapons": [
+     {
       "ammo": 6,
-      "guidance": "gps_ins",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "salvo": 2,
-      "min_detection": "classified",
-      "speed": 5.0,
-      "real_range_km": "80 km",
-      "note": "6 联装，齐射覆盖",
-      "max_salvo": 3
-    },
-    {
-      "id": "prsm",
-      "name": "PrSM 精确打击导弹",
-      "kind": "land_attack",
-      "range_min": 1.5,
-      "range_max": 6.5,
-      "pk": 0.66,
-      "damage": 62,
+      "ref": "pl15"
+     },
+     {
       "ammo": 2,
-      "guidance": "gps_ins",
-      "targets": [
-        "land",
-        "infra",
-        "sea"
-      ],
-      "evasion": 0.3,
-      "speed": 6.0,
-      "real_range_km": "500 km",
-      "max_salvo": 2
-    },
-    {
-      "id": "pac3",
-      "name": "PAC-3 MSE 拦截弹",
-      "kind": "sam",
-      "range_min": 0.6,
-      "range_max": 6.0,
-      "pk": 0.74,
-      "damage": 95,
-      "ammo": 6,
-      "guidance": "radar_active",
-      "targets": [
-        "air"
-      ],
-      "speed": 9.0,
-      "real_range_km": "35 km（反导 60 km）",
-      "note": "直接碰撞杀伤",
-      "max_salvo": 2
-    },
-    {
-      "id": "amraam_nsams",
-      "name": "AIM-120C NASAMS",
-      "kind": "sam",
-      "range_min": 0.4,
-      "range_max": 3.4,
-      "pk": 0.62,
-      "damage": 70,
-      "ammo": 6,
-      "guidance": "radar_active",
-      "targets": [
-        "air"
-      ],
-      "speed": 7.0,
-      "real_range_km": "25 km",
-      "max_salvo": 2
-    },
-    {
-      "id": "aim120d",
-      "name": "AIM-120D AMRAAM",
-      "kind": "aam",
-      "range_min": 0.5,
-      "range_max": 4.2,
-      "pk": 0.62,
-      "damage": 72,
-      "ammo": 4,
-      "guidance": "radar_active",
-      "targets": [
-        "air"
-      ],
-      "speed": 8.0,
-      "real_range_km": "160 km",
-      "note": "发射后不管",
-      "max_salvo": 2
-    },
-    {
-      "id": "aim9x",
-      "name": "AIM-9X 响尾蛇",
-      "kind": "aam",
-      "range_min": 0.2,
-      "range_max": 1.6,
-      "pk": 0.55,
-      "damage": 55,
-      "ammo": 2,
-      "guidance": "ir",
-      "targets": [
-        "air"
-      ],
-      "speed": 8.0,
-      "real_range_km": "35 km",
-      "max_salvo": 2
-    },
-    {
-      "id": "jassm",
-      "name": "AGM-158B JASSM-ER",
-      "kind": "land_attack",
-      "range_min": 2.0,
-      "range_max": 9.0,
-      "pk": 0.68,
-      "damage": 68,
-      "ammo": 2,
-      "guidance": "gps_ins",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "evasion": 0.45,
-      "speed": 4.0,
-      "real_range_km": "900 km",
-      "note": "隐身防区外导弹",
-      "max_salvo": 2
-    },
-    {
-      "id": "tomahawk",
-      "name": "BGM-109 战斧 Block V",
-      "kind": "land_attack",
-      "range_min": 2.0,
-      "range_max": 10.0,
-      "pk": 0.65,
-      "damage": 62,
-      "ammo": 4,
-      "guidance": "gps_ins",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "evasion": 0.35,
-      "speed": 3.0,
-      "real_range_km": "1600 km",
-      "note": "低空亚音速突防",
-      "max_salvo": 2
-    },
-    {
-      "id": "sm6",
-      "name": "RIM-174 SM-6",
-      "kind": "sam",
-      "range_min": 1.0,
-      "range_max": 7.0,
-      "pk": 0.7,
-      "damage": 85,
-      "ammo": 8,
-      "guidance": "radar_active",
-      "targets": [
-        "air",
-        "sea"
-      ],
-      "speed": 8.0,
-      "real_range_km": "240 km",
-      "note": "兼顾反舰与末段反导",
-      "max_salvo": 2
-    },
-    {
-      "id": "mk45_127",
-      "name": "127mm Mk45 舰炮",
-      "kind": "gun",
-      "range_min": 0.4,
-      "range_max": 1.6,
-      "pk": 0.5,
-      "damage": 40,
-      "ammo": 6,
-      "guidance": "gps_ins",
-      "targets": [
-        "land",
-        "infra",
-        "sea"
-      ],
-      "speed": 8.0,
-      "real_range_km": "24 km",
-      "max_salvo": 3
-    },
-    {
-      "id": "mk48",
-      "name": "Mk48 Mod7 重型鱼雷",
-      "kind": "torpedo",
-      "range_min": 0.4,
-      "range_max": 3.0,
-      "pk": 0.6,
-      "damage": 90,
-      "ammo": 4,
-      "guidance": "sonar",
-      "targets": [
-        "sub",
-        "sea"
-      ],
-      "interceptable": false,
-      "speed": 5.0,
-      "real_range_km": "50 km",
-      "max_salvo": 2
-    },
-    {
-      "id": "hellfire",
-      "name": "AGM-114R 海尔法",
-      "kind": "atgm",
-      "range_min": 0.3,
-      "range_max": 2.0,
-      "pk": 0.65,
-      "damage": 52,
-      "ammo": 4,
-      "guidance": "laser",
-      "targets": [
-        "land",
-        "infra",
-        "sea"
-      ],
-      "speed": 8.0,
-      "real_range_km": "8 km",
-      "max_salvo": 2
-    },
-    {
-      "id": "jdam",
-      "name": "GBU-31 JDAM",
-      "kind": "bomb",
-      "range_min": 0.2,
-      "range_max": 1.2,
-      "pk": 0.78,
-      "damage": 82,
-      "ammo": 2,
-      "guidance": "gps_ins",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "speed": 9.0,
-      "real_range_km": "28 km（滑翔）",
-      "max_salvo": 2
-    },
-    {
-      "id": "agm88",
-      "name": "AGM-88G AARGM-ER",
-      "kind": "arm",
-      "range_min": 0.8,
-      "range_max": 5.5,
-      "pk": 0.7,
-      "damage": 70,
-      "ammo": 2,
-      "guidance": "anti_radiation",
-      "targets": [
-        "land",
-        "infra",
-        "sea"
-      ],
-      "evasion": 0.4,
-      "speed": 8.0,
-      "real_range_km": "150 km",
-      "note": "被动雷达寻的：只能攻击正在辐射的雷达",
-      "max_salvo": 2
-    },
-    {
-      "id": "carrier_airwing",
-      "name": "舰载机联队突击",
-      "kind": "land_attack",
-      "range_min": 1.0,
-      "range_max": 5.0,
-      "pk": 0.55,
-      "damage": 48,
-      "ammo": 5,
-      "guidance": "gps_ins",
-      "targets": [
-        "land",
-        "infra",
-        "sea"
-      ],
-      "salvo": 2,
-      "speed": 6.0,
-      "real_range_km": "作战半径 700 km",
-      "max_salvo": 2
-    },
-    {
-      "id": "2a46_125",
-      "name": "125mm 2A46M-5 滑膛炮",
-      "kind": "gun",
-      "range_min": 0.4,
-      "range_max": 1.3,
-      "pk": 0.55,
-      "damage": 55,
-      "ammo": 8,
-      "guidance": "optical",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "needs_los": true,
-      "speed": 10.0,
-      "real_range_km": "3 km（9M119 炮射导弹 5 km）",
-      "max_salvo": 3
-    },
-    {
-      "id": "9m119",
-      "name": "9M119M 反射炮射导弹",
-      "kind": "atgm",
-      "range_min": 0.5,
-      "range_max": 2.0,
-      "pk": 0.6,
-      "damage": 58,
-      "ammo": 3,
-      "guidance": "laser",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "interceptable": false,
-      "speed": 8.0,
-      "real_range_km": "5 km",
-      "max_salvo": 2
-    },
-    {
-      "id": "2a42_30",
-      "name": "30mm 2A42 机关炮",
-      "kind": "gun",
-      "range_min": 0.3,
-      "range_max": 1.0,
-      "pk": 0.42,
-      "damage": 24,
-      "ammo": 10,
-      "guidance": "optical",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "needs_los": true,
-      "speed": 10.0,
-      "max_salvo": 3
-    },
-    {
-      "id": "9m117",
-      "name": "9M117M 棱堡炮射导弹",
-      "kind": "atgm",
-      "range_min": 0.5,
-      "range_max": 1.8,
-      "pk": 0.55,
-      "damage": 48,
-      "ammo": 3,
-      "guidance": "laser",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "interceptable": false,
-      "speed": 8.0,
-      "max_salvo": 2
-    },
-    {
-      "id": "2s19_152",
-      "name": "152mm 2A64 榴弹炮",
-      "kind": "artillery",
-      "range_min": 1.2,
-      "range_max": 3.8,
-      "pk": 0.42,
-      "damage": 48,
-      "ammo": 5,
-      "guidance": "gps_ins",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "salvo": 2,
-      "min_detection": "classified",
-      "speed": 6.0,
-      "real_range_km": "29 km",
-      "max_salvo": 2
-    },
-    {
-      "id": "9m55_smerch",
-      "name": "BM-30 龙卷风 300mm",
-      "kind": "mlrs",
-      "range_min": 1.2,
-      "range_max": 4.5,
-      "pk": 0.38,
-      "damage": 52,
-      "ammo": 4,
-      "guidance": "gps_ins",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "salvo": 3,
-      "min_detection": "classified",
-      "speed": 5.0,
-      "real_range_km": "90 km",
-      "note": "面杀伤，单发精度低但齐射威力大",
-      "max_salvo": 3
-    },
-    {
-      "id": "9m723",
-      "name": "9M723 伊斯坎德尔-M",
-      "kind": "land_attack",
-      "range_min": 1.5,
-      "range_max": 6.0,
-      "pk": 0.7,
-      "damage": 74,
-      "ammo": 2,
-      "guidance": "gps_ins",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "evasion": 0.55,
-      "speed": 8.0,
-      "real_range_km": "500 km",
-      "note": "准弹道机动，末段 6-7 马赫",
-      "max_salvo": 2,
-      "ballistic": true,
-      "interceptable": true
-    },
-    {
-      "id": "kh47m2",
-      "name": "Kh-47M2 匕首高超音速导弹",
-      "kind": "land_attack",
-      "range_min": 2.0,
-      "range_max": 7.0,
-      "pk": 0.76,
-      "damage": 88,
-      "ammo": 1,
-      "guidance": "gps_ins",
-      "targets": [
-        "land",
-        "infra",
-        "sea"
-      ],
-      "evasion": 0.85,
-      "hypersonic": true,
-      "speed": 9.0,
-      "real_range_km": "2000 km / 10 马赫",
-      "note": "高超音速滑翔机动，现役防空系统拦截概率极低",
-      "max_salvo": 1,
-      "ballistic": true,
-      "interceptable": true
-    },
-    {
-      "id": "40n6",
-      "name": "S-400 40N6 远程弹",
-      "kind": "sam",
-      "range_min": 1.0,
-      "range_max": 9.0,
-      "pk": 0.74,
-      "damage": 95,
-      "ammo": 4,
-      "guidance": "radar_active",
-      "targets": [
-        "air"
-      ],
-      "speed": 9.0,
-      "real_range_km": "400 km",
-      "max_salvo": 2
-    },
-    {
-      "id": "48n6dm",
-      "name": "S-400 48N6DM",
-      "kind": "sam",
-      "range_min": 0.8,
-      "range_max": 7.5,
-      "pk": 0.68,
-      "damage": 85,
-      "ammo": 6,
-      "guidance": "radar_active",
-      "targets": [
-        "air"
-      ],
-      "speed": 9.0,
-      "real_range_km": "250 km",
-      "max_salvo": 2
-    },
-    {
-      "id": "57e6",
-      "name": "铠甲-S1 57E6",
-      "kind": "sam",
-      "range_min": 0.2,
-      "range_max": 2.6,
-      "pk": 0.6,
-      "damage": 62,
-      "ammo": 6,
-      "guidance": "radar_active",
-      "targets": [
-        "air"
-      ],
-      "speed": 8.0,
-      "real_range_km": "20 km",
-      "max_salvo": 2
-    },
-    {
-      "id": "r77_1",
-      "name": "R-77-1 主动弹",
-      "kind": "aam",
-      "range_min": 0.5,
-      "range_max": 3.6,
-      "pk": 0.58,
-      "damage": 68,
-      "ammo": 4,
-      "guidance": "radar_active",
-      "targets": [
-        "air"
-      ],
-      "speed": 8.0,
-      "real_range_km": "110 km",
-      "max_salvo": 2
-    },
-    {
-      "id": "r37m",
-      "name": "R-37M 超远程空空弹",
-      "kind": "aam",
-      "range_min": 1.2,
-      "range_max": 6.0,
-      "pk": 0.6,
-      "damage": 82,
-      "ammo": 2,
-      "guidance": "radar_active",
-      "targets": [
-        "air"
-      ],
-      "speed": 9.0,
-      "real_range_km": "300 km",
-      "note": "专打预警机/加油机等高价值目标",
-      "max_salvo": 2
-    },
-    {
-      "id": "kh31p",
-      "name": "Kh-31P 反辐射导弹",
-      "kind": "arm",
-      "range_min": 0.8,
-      "range_max": 4.2,
-      "pk": 0.68,
-      "damage": 66,
-      "ammo": 2,
-      "guidance": "anti_radiation",
-      "targets": [
-        "land",
-        "infra",
-        "sea"
-      ],
-      "evasion": 0.45,
-      "speed": 8.0,
-      "real_range_km": "110 km",
-      "max_salvo": 2
-    },
-    {
-      "id": "kh101",
-      "name": "Kh-101 空射巡航导弹",
-      "kind": "land_attack",
-      "range_min": 2.0,
-      "range_max": 9.0,
-      "pk": 0.65,
-      "damage": 66,
-      "ammo": 4,
-      "guidance": "gps_ins",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "evasion": 0.5,
-      "speed": 3.0,
-      "real_range_km": "2500 km",
-      "max_salvo": 2
-    },
-    {
-      "id": "p800",
-      "name": "P-800 缟玛瑙反舰导弹",
-      "kind": "asm",
-      "range_min": 1.2,
-      "range_max": 6.0,
-      "pk": 0.72,
-      "damage": 96,
-      "ammo": 6,
-      "guidance": "radar_active",
-      "targets": [
-        "sea",
-        "land",
-        "infra"
-      ],
-      "evasion": 0.6,
-      "speed": 8.0,
-      "real_range_km": "600 km",
-      "note": "末段 2.5 马赫掠海突防",
-      "max_salvo": 2
-    },
-    {
-      "id": "ugst",
-      "name": "UGST 重型鱼雷",
-      "kind": "torpedo",
-      "range_min": 0.4,
-      "range_max": 3.0,
-      "pk": 0.58,
-      "damage": 86,
-      "ammo": 4,
-      "guidance": "sonar",
-      "targets": [
-        "sub",
-        "sea"
-      ],
-      "interceptable": false,
-      "speed": 5.0,
-      "real_range_km": "50 km",
-      "max_salvo": 2
-    },
-    {
-      "id": "fab500",
-      "name": "FAB-500 航空炸弹",
-      "kind": "bomb",
-      "range_min": 0.2,
-      "range_max": 1.2,
-      "pk": 0.7,
-      "damage": 76,
-      "ammo": 3,
-      "guidance": "optical",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "speed": 9.0,
-      "real_range_km": "投掷距离 10 km",
-      "max_salvo": 2
-    },
-    {
-      "id": "kalibr",
-      "name": "3M14 口径巡航导弹",
-      "kind": "land_attack",
-      "range_min": 1.5,
-      "range_max": 8.0,
-      "pk": 0.63,
-      "damage": 60,
-      "ammo": 4,
-      "guidance": "gps_ins",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "evasion": 0.4,
-      "speed": 3.0,
-      "real_range_km": "1500 km",
-      "max_salvo": 2
-    },
-    {
-      "id": "9m729",
-      "name": "9M729 巡航导弹",
-      "kind": "land_attack",
-      "range_min": 1.5,
-      "range_max": 7.0,
-      "pk": 0.62,
-      "damage": 58,
-      "ammo": 2,
-      "guidance": "gps_ins",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "evasion": 0.35,
-      "speed": 4.0,
-      "real_range_km": "2500 km",
-      "max_salvo": 2,
-      "interceptable": true,
-      "note": "低空亚音速巡航，靠地形跟随突防"
-    },
-    {
-      "id": "sm3_iia",
-      "name": "RIM-161 SM-3 Block IIA",
-      "kind": "sam",
-      "range_min": 1.5,
-      "range_max": 8.0,
-      "pk": 0.34,
-      "damage": 46,
-      "ammo": 1,
-      "guidance": "radar_active",
-      "targets": [
-        "air",
-        "space"
-      ],
-      "speed": 9.0,
-      "interceptable": false,
-      "evasion": 0.0,
-      "real_range_km": "大气层外拦截 2500 km",
-      "note": "海基中段反导拦截弹，具备直接上升式反卫星能力",
-      "max_salvo": 1,
-      "midcourse": true
-    },
-    {
-      "id": "prs1m",
-      "name": "77N6-N 反导拦截弹",
-      "kind": "sam",
-      "range_min": 1.5,
-      "range_max": 8.0,
-      "pk": 0.34,
-      "damage": 46,
-      "ammo": 1,
-      "guidance": "radar_active",
-      "targets": [
-        "air",
-        "space"
-      ],
-      "speed": 9.0,
-      "interceptable": false,
-      "evasion": 0.0,
-      "real_range_km": "A-235 系统，具备反卫星能力",
-      "note": "直接上升式反卫星/中段反导拦截弹",
-      "max_salvo": 1,
-      "midcourse": true
-    },
-    {
-      "id": "thaad_int",
-      "name": "THAAD 拦截弹",
-      "kind": "sam",
-      "range_min": 1.2,
-      "range_max": 7.5,
-      "pk": 0.38,
-      "damage": 80,
-      "ammo": 1,
-      "guidance": "radar_active",
-      "targets": [
-        "air",
-        "space"
-      ],
-      "speed": 9.0,
-      "interceptable": false,
-      "evasion": 0.0,
-      "max_salvo": 1,
-      "real_range_km": "拦截高度 40-150 km",
-      "note": "末段高空区域防御，具备有限反卫星能力（大气层外动能拦截）",
-      "midcourse": true
-    },
-    {
-      "id": "javelin",
-      "name": "FGM-148 标枪反坦克导弹",
-      "kind": "atgm",
-      "range_min": 0.3,
-      "range_max": 1.8,
-      "pk": 0.64,
-      "damage": 60,
-      "ammo": 3,
-      "guidance": "ir",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "interceptable": false,
-      "speed": 8.0,
-      "max_salvo": 2,
-      "real_range_km": "4.75 km",
-      "note": "攻顶红外成像制导，步兵班反装甲核心"
-    },
-    {
-      "id": "rpg7",
-      "name": "RPG-7V2 火箭筒",
-      "kind": "atgm",
-      "range_min": 0.2,
-      "range_max": 1.0,
-      "pk": 0.45,
-      "damage": 40,
-      "ammo": 4,
-      "guidance": "optical",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "interceptable": false,
-      "speed": 8.0,
-      "max_salvo": 2,
-      "real_range_km": "300 m",
-      "note": "廉价可靠，近距离反装甲与攻坚"
-    },
-    {
-      "id": "mg_762",
-      "name": "7.62mm 通用机枪",
-      "kind": "gun",
-      "range_min": 0.1,
-      "range_max": 1.0,
-      "pk": 0.28,
-      "damage": 12,
-      "ammo": 12,
-      "guidance": "optical",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "needs_los": true,
-      "speed": 10.0,
-      "max_salvo": 3,
-      "real_range_km": "1 km",
-      "note": "近距离压制步兵与轻目标，对装甲几乎无效"
-    },
-    {
-      "id": "pl15",
-      "name": "霹雳-15 远程空空导弹",
-      "kind": "aam",
-      "range_min": 1.0,
-      "range_max": 6.5,
-      "pk": 0.62,
-      "damage": 74,
-      "ammo": 4,
-      "guidance": "radar_active",
-      "targets": [
-        "air"
-      ],
-      "speed": 8.0,
-      "max_salvo": 2,
-      "real_range_km": "200 km 以上",
-      "note": "双脉冲发动机 + 主动相控阵导引头，专打预警机与加油机"
-    },
-    {
-      "id": "pl10",
-      "name": "霹雳-10 近距格斗弹",
-      "kind": "aam",
-      "range_min": 0.3,
-      "range_max": 2.2,
-      "pk": 0.74,
-      "damage": 56,
-      "ammo": 2,
-      "guidance": "ir",
-      "targets": [
-        "air"
-      ],
-      "speed": 9.0,
-      "max_salvo": 2,
-      "real_range_km": "20 km",
-      "note": "大离轴发射，越肩攻击"
-    },
-    {
-      "id": "yj21",
-      "name": "鹰击-21 高超声速反舰导弹",
-      "kind": "asm",
-      "range_min": 2.0,
-      "range_max": 10.0,
-      "pk": 0.7,
-      "damage": 140,
-      "ammo": 2,
-      "guidance": "radar_active",
-      "targets": [
-        "sea",
-        "land",
-        "infra"
-      ],
-      "speed": 12.0,
-      "evasion": 0.85,
-      "hypersonic": true,
-      "max_salvo": 2,
-      "vs_facility": true,
-      "real_range_km": "1000-1500 km",
-      "note": "舰载高超声速滑翔弹头，末段 10 马赫，现役防空网几乎无法拦截"
-    },
-    {
-      "id": "yj18",
-      "name": "鹰击-18 反舰导弹",
-      "kind": "asm",
-      "range_min": 1.2,
-      "range_max": 7.0,
-      "pk": 0.7,
-      "damage": 96,
-      "ammo": 6,
-      "guidance": "radar_active",
-      "targets": [
-        "sea",
-        "land",
-        "infra"
-      ],
-      "speed": 9.0,
-      "evasion": 0.62,
-      "max_salvo": 2,
-      "vs_facility": true,
-      "real_range_km": "540 km",
-      "note": "亚超结合：巡航亚音速、末段 3 马赫突防"
-    },
-    {
-      "id": "yj83k",
-      "name": "鹰击-83K 空射反舰导弹",
-      "kind": "asm",
-      "range_min": 1.0,
-      "range_max": 5.0,
-      "pk": 0.66,
-      "damage": 80,
-      "ammo": 4,
-      "guidance": "radar_active",
-      "targets": [
-        "sea",
-        "infra"
-      ],
-      "speed": 8.0,
-      "evasion": 0.45,
-      "max_salvo": 2,
-      "vs_facility": true,
-      "real_range_km": "250 km",
-      "note": "歼-16/轰-6 的标准反舰挂载"
-    },
-    {
-      "id": "yj83",
-      "name": "鹰击-83 舰舰导弹",
-      "kind": "asm",
-      "range_min": 1.0,
-      "range_max": 4.5,
-      "pk": 0.64,
-      "damage": 74,
-      "ammo": 6,
-      "guidance": "radar_active",
-      "targets": [
-        "sea",
-        "infra"
-      ],
-      "speed": 8.0,
-      "evasion": 0.4,
-      "max_salvo": 2,
-      "vs_facility": true,
-      "real_range_km": "180 km",
-      "note": "护卫舰主力反舰武器"
-    },
-    {
-      "id": "hhq9b",
-      "name": "海红旗-9B 舰空导弹",
-      "kind": "sam",
-      "range_min": 1.0,
-      "range_max": 8.0,
-      "pk": 0.72,
-      "damage": 86,
-      "ammo": 4,
-      "guidance": "radar_active",
-      "targets": [
-        "air"
-      ],
-      "speed": 9.0,
-      "max_salvo": 2,
-      "real_range_km": "200 km",
-      "note": "区域防空，兼顾末段反导"
-    },
-    {
-      "id": "hhq16",
-      "name": "海红旗-16 舰空导弹",
-      "kind": "sam",
-      "range_min": 0.8,
-      "range_max": 3.6,
-      "pk": 0.64,
-      "damage": 62,
-      "ammo": 4,
-      "guidance": "radar_active",
-      "targets": [
-        "air"
-      ],
-      "speed": 8.0,
-      "max_salvo": 2,
-      "real_range_km": "40 km",
-      "note": "中程点防御，拦截掠海目标"
-    },
-    {
-      "id": "hpj45_130",
-      "name": "H/PJ-45 130mm 舰炮",
-      "kind": "gun",
-      "range_min": 0.2,
-      "range_max": 1.4,
-      "pk": 0.44,
-      "damage": 46,
-      "ammo": 8,
-      "guidance": "radar_semi",
-      "targets": [
-        "sea",
-        "land",
-        "infra"
-      ],
-      "needs_los": true,
-      "speed": 10.0,
-      "max_salvo": 3,
-      "vs_facility": true,
-      "real_range_km": "30 km",
-      "note": "对海对陆两用，可执行岸轰"
-    },
-    {
-      "id": "df17",
-      "name": "东风-17 高超声速滑翔弹",
-      "kind": "land_attack",
-      "range_min": 3.0,
-      "range_max": 12.0,
-      "pk": 0.66,
-      "damage": 125,
-      "ammo": 2,
-      "guidance": "gps_ins",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "speed": 14.0,
-      "evasion": 0.88,
-      "hypersonic": true,
-      "max_salvo": 2,
-      "vs_facility": true,
-      "real_range_km": "1800-2500 km",
-      "note": "乘波体滑翔弹道，可打击机场与指挥所"
-    },
-    {
-      "id": "ls6",
-      "name": "雷石-6 滑翔制导炸弹",
-      "kind": "bomb",
-      "range_min": 0.5,
-      "range_max": 3.0,
-      "pk": 0.74,
-      "damage": 92,
-      "ammo": 4,
-      "guidance": "gps_ins",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "speed": 6.0,
-      "max_salvo": 2,
-      "vs_facility": true,
-      "real_range_km": "60 km",
-      "note": "防区外投放，低成本高精度"
-    },
-    {
-      "id": "agm158c",
-      "name": "AGM-158C LRASM 隐身反舰导弹",
-      "kind": "asm",
-      "range_min": 1.5,
-      "range_max": 8.0,
-      "pk": 0.72,
-      "damage": 110,
-      "ammo": 2,
-      "guidance": "radar_active",
-      "targets": [
-        "sea",
-        "land",
-        "infra"
-      ],
-      "speed": 7.0,
-      "evasion": 0.55,
-      "stealth": 0.75,
-      "max_salvo": 2,
-      "vs_facility": true,
-      "real_range_km": "560 km",
-      "note": "低可探测外形 + 自主目标识别，可在防空圈外发射"
-    },
-    {
-      "id": "jassm_er",
-      "name": "AGM-158B JASSM-ER 隐身巡航导弹",
-      "kind": "land_attack",
-      "range_min": 2.0,
-      "range_max": 10.0,
-      "pk": 0.7,
-      "damage": 105,
-      "ammo": 2,
-      "guidance": "gps_ins",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "speed": 6.0,
-      "evasion": 0.5,
-      "stealth": 0.8,
-      "max_salvo": 2,
-      "vs_facility": true,
-      "anti_fort": 1,
-      "real_range_km": "900 km",
-      "note": "隐身突防巡航导弹，专打纵深高价值目标"
-    },
-    {
-      "id": "df26",
-      "name": "东风-26 中远程弹道导弹",
-      "kind": "asm",
-      "range_min": 3.0,
-      "range_max": 13.0,
-      "pk": 0.62,
-      "damage": 150,
-      "ammo": 1,
-      "guidance": "radar_active",
-      "targets": [
-        "sea",
-        "land",
-        "infra"
-      ],
-      "speed": 10.0,
-      "evasion": 0.75,
-      "interceptable": true,
-      "max_salvo": 1,
-      "vs_facility": true,
-      "real_range_km": "4000 km",
-      "note": "反舰弹道导弹：末段灌顶攻击，现役舰空导弹难以拦截",
-      "ballistic": true
-    },
-    {
-      "id": "df41",
-      "name": "东风-41 洲际弹道导弹",
-      "kind": "land_attack",
-      "range_min": 6.0,
-      "range_max": 20.0,
-      "pk": 0.78,
-      "damage": 320,
-      "ammo": 1,
-      "guidance": "gps_ins",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "speed": 16.0,
-      "evasion": 0.9,
-      "hypersonic": true,
-      "interceptable": false,
-      "strategic": true,
-      "max_salvo": 1,
-      "vs_facility": true,
-      "min_detection": "classified",
-      "real_range_km": "12000 km",
-      "note": "战略级打击：装订坐标后场外发射，无法被战术防空拦截",
-      "ballistic": true
-    },
-    {
-      "id": "ciws_1130",
-      "name": "H/PJ-11 11 管 30mm 近防炮",
-      "kind": "ciws",
-      "range_min": 0.2,
-      "range_max": 1.5,
-      "pk": 0.62,
-      "damage": 30,
-      "ammo": 10,
-      "guidance": "radar_active",
-      "targets": [
-        "air"
-      ],
-      "speed": 10.0,
-      "max_salvo": 1,
-      "real_range_km": "3 km",
-      "note": "每分钟万发，末段硬杀伤反舰导弹"
-    },
-    {
-      "id": "ciws_phalanx",
-      "name": "Mk15 密集阵近防炮",
-      "kind": "ciws",
-      "range_min": 0.2,
-      "range_max": 1.4,
-      "pk": 0.58,
-      "damage": 28,
-      "ammo": 10,
-      "guidance": "radar_active",
-      "targets": [
-        "air"
-      ],
-      "speed": 10.0,
-      "max_salvo": 1,
-      "real_range_km": "2 km",
-      "note": "最后一道硬杀伤，对超音速目标窗口很短"
-    },
-    {
-      "id": "ciws_ak630",
-      "name": "AK-630 六管 30mm 近防炮",
-      "kind": "ciws",
-      "range_min": 0.2,
-      "range_max": 1.2,
-      "pk": 0.55,
-      "damage": 26,
-      "ammo": 8,
-      "guidance": "radar_active",
-      "targets": [
-        "air"
-      ],
-      "speed": 10.0,
-      "max_salvo": 1,
-      "real_range_km": "2 km",
-      "note": "俄系舰艇标准近防武器"
-    },
-    {
-      "id": "hq17_missile",
-      "name": "红旗-17A 拦截弹",
-      "kind": "sam",
-      "range_min": 0.5,
-      "range_max": 2.5,
-      "pk": 0.66,
-      "damage": 55,
-      "ammo": 8,
-      "guidance": "radar_active",
-      "targets": [
-        "air"
-      ],
-      "speed": 9.0,
-      "interceptable": false,
-      "max_salvo": 2,
-      "real_range_km": "15 km",
-      "note": "野战近程防空，随伴装甲集群"
-    },
-    {
-      "id": "pf98",
-      "name": "98 式 120mm 火箭筒",
-      "kind": "atgm",
-      "range_min": 0.2,
-      "range_max": 1.2,
-      "pk": 0.52,
-      "damage": 62,
-      "ammo": 3,
-      "guidance": "optical",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "speed": 10.0,
-      "max_salvo": 2,
-      "anti_fort": 2,
-      "real_range_km": "800 m",
-      "note": "步兵攻坚/破障：对工事与轻装甲特别有效"
-    },
-    {
-      "id": "agm114",
-      "name": "AGM-114B 地狱火反坦克导弹",
-      "kind": "atgm",
-      "range_min": 0.5,
-      "range_max": 8.0,
-      "pk": 0.82,
-      "damage": 95,
-      "ammo": 8,
-      "guidance": "laser",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "needs_los": false,
-      "speed": 12.0,
-      "real_range_km": "8 km（激光驾束）",
-      "note": "AH-64D 的主火力，可猎杀装甲集群",
-      "max_salvo": 2
-    },
-    {
-      "id": "hyd70",
-      "name": "M240 70mm 火箭弹巢",
-      "kind": "mlrs",
-      "range_min": 0.3,
-      "range_max": 4.5,
-      "pk": 0.6,
-      "damage": 40,
-      "ammo": 38,
-      "guidance": "optical",
-      "targets": [
-        "land",
-        "infra"
-      ],
-      "needs_los": false,
-      "speed": 9.0,
-      "real_range_km": "4.5 km（火箭巢）",
-      "note": "覆盖面广的压制火力，对阵地与工事有效",
-      "max_salvo": 4
-    },
-    {
-      "id": "mk_torpedo",
-      "name": "Mk 54 鱼雷",
-      "kind": "torpedo",
-      "range_min": 0.2,
-      "range_max": 3.0,
-      "pk": 0.75,
-      "damage": 110,
-      "ammo": 4,
-      "guidance": "sonar",
-      "targets": [
-        "sea",
-        "sub"
-      ],
-      "needs_los": false,
-      "speed": 5.0,
-      "real_range_km": "3 km（声呐制导）",
-      "note": "反潜直升机的主要杀伤手段",
-      "max_salvo": 2
-    },
-    {
-      "id": "essm",
-      "name": "SM-6 ESSM 中程防空导弹",
-      "kind": "sam",
-      "range_min": 0.4,
-      "range_max": 16.0,
-      "pk": 0.8,
-      "damage": 70,
-      "ammo": 16,
-      "guidance": "radar_active",
-      "targets": [
-        "air"
-      ],
-      "needs_los": false,
-      "speed": 22.0,
-      "real_range_km": "160 km（实际射程远超图上格数）",
-      "note": "既打巡航导弹也能打弹道导弹，兼作反导",
-      "max_salvo": 4
-    },
-    {
-      "id": "harpoon",
-      "name": "AGM-84 鱼叉反舰导弹",
-      "kind": "land_attack",
-      "range_min": 0.5,
-      "range_max": 9.0,
-      "pk": 0.78,
-      "damage": 105,
-      "ammo": 4,
-      "guidance": "radar_active",
-      "targets": [
-        "sea"
-      ],
-      "needs_los": false,
-      "speed": 14.0,
-      "real_range_km": "240 km（舰载 / 直升机 / 无人机）",
-      "note": "MQ-9 挂载鱼叉即成反舰平台",
-      "max_salvo": 2
-    },
-    {
-      "id": "shorad_gun",
-      "name": "M242 25mm 链式炮",
-      "kind": "gun",
-      "range_min": 0.2,
-      "range_max": 1.6,
-      "pk": 0.45,
-      "damage": 22,
-      "ammo": 500,
-      "guidance": "optical",
-      "targets": [
-        "land",
-        "infra",
-        "air"
-      ],
-      "needs_los": true,
-      "speed": 8.0,
-      "real_range_km": "2 km（有效 1.5 km）",
-      "note": "近程防空反步兵的神枪，泼洒弹幕",
-      "max_salvo": 6
-    }
-  ],
-  "units": [
-    {
-      "id": "m1a2",
-      "name": "M1A2 SEPv3 坦克连",
-      "short": "M1A2",
-      "class": "mbt",
-      "domain": "land",
-      "hp": 130,
-      "mp": 3.2,
-      "armor": 0.42,
-      "stealth": 0.06,
-      "evasion": 0.12,
-      "sensors": [
-        "ir_thermal"
-      ],
-      "weapons": [
-        {
-          "ref": "m256_120",
-          "ammo": 8
-        },
-        {
-          "ref": "tow2b",
-          "ammo": 2
-        }
-      ],
-      "can_capture": true,
-      "cost": 340,
-      "notes": "贫铀复合装甲 + 猎歼式火控，正面交战能力突出",
-      "echelon": "platoon"
-    },
-    {
-      "id": "bradley",
-      "name": "M2A3 布雷德利步战车连",
-      "short": "M2A3",
-      "class": "ifv",
-      "domain": "land",
-      "hp": 95,
-      "mp": 3.6,
-      "armor": 0.22,
-      "stealth": 0.05,
-      "evasion": 0.15,
-      "sensors": [
-        "ir_thermal"
-      ],
-      "weapons": [
-        {
-          "ref": "m242_25",
-          "ammo": 10
-        },
-        {
-          "ref": "tow2b",
-          "ammo": 4
-        }
-      ],
-      "can_capture": true,
-      "cost": 220,
-      "notes": "机械化步兵输送与反装甲支援",
-      "echelon": "platoon"
-    },
-    {
-      "id": "usmc",
-      "name": "海军陆战队远征分队",
-      "short": "USMC",
-      "class": "infantry",
-      "domain": "land",
-      "hp": 85,
-      "mp": 3.0,
-      "armor": 0.12,
-      "stealth": 0.06,
-      "evasion": 0.18,
-      "sensors": [
-        "ir_thermal"
-      ],
-      "weapons": [
-        {
-          "ref": "m242_25",
-          "ammo": 8
-        },
-        {
-          "ref": "tow2b",
-          "ammo": 2
-        }
-      ],
-      "can_capture": true,
-      "amphibious": true,
-      "cost": 280,
-      "notes": "两栖投送能力：可越过海峡夺取岛屿要点，涉水航渡代价较高",
-      "datalink": false,
-      "entrench_bonus": 0.18,
-      "echelon": "platoon"
-    },
-    {
-      "id": "paladin",
-      "name": "M109A7 帕拉丁自行火炮连",
-      "short": "M109",
-      "class": "arty",
-      "domain": "land",
-      "hp": 85,
-      "mp": 2.6,
-      "armor": 0.12,
-      "stealth": 0.03,
-      "sensors": [
-        "ir_thermal"
-      ],
-      "weapons": [
-        {
-          "ref": "m777_155",
-          "ammo": 5
-        }
-      ],
-      "cost": 260,
-      "notes": "营属间瞄火力，对识别级目标实施压制",
-      "echelon": "platoon"
-    },
-    {
-      "id": "himars",
-      "name": "M142 海马斯火箭炮连",
-      "short": "HIMARS",
-      "class": "mlrs",
-      "domain": "land",
-      "hp": 80,
-      "mp": 3.2,
-      "armor": 0.08,
-      "stealth": 0.05,
-      "evasion": 0.2,
-      "sensors": [
-        "ir_thermal"
-      ],
-      "weapons": [
-        {
-          "ref": "gmmlrs",
-          "ammo": 6
-        },
-        {
-          "ref": "prsm",
-          "ammo": 2
-        }
-      ],
-      "cost": 300,
-      "notes": "高机动、快打快撤；PrSM 可打击 500 km 级纵深目标",
-      "echelon": "platoon"
-    },
-    {
-      "id": "patriot",
-      "name": "爱国者 PAC-3 防空连",
-      "short": "PAC3",
-      "class": "sam",
-      "domain": "land",
-      "hp": 90,
-      "mp": 1.6,
-      "armor": 0.1,
-      "sensors": [
-        "radar_patriot"
-      ],
-      "weapons": [
-        {
-          "ref": "pac3",
-          "ammo": 12
-        }
-      ],
-      "interceptors": 5,
-      "intercept_pk": 0.62,
-      "cost": 420,
-      "notes": "区域防空 + 末段反导，是敌方弹道导弹的首要目标",
-      "echelon": "platoon"
-    },
-    {
-      "id": "nasams",
-      "name": "NASAMS 防空连",
-      "short": "NSM",
-      "class": "sam",
-      "domain": "land",
-      "hp": 75,
-      "mp": 2.6,
-      "armor": 0.06,
-      "sensors": [
-        "radar_sentinel"
-      ],
-      "weapons": [
-        {
-          "ref": "amraam_nsams",
-          "ammo": 10
-        }
-      ],
-      "interceptors": 3,
-      "intercept_pk": 0.5,
-      "cost": 260,
-      "notes": "中近程要地防空",
-      "echelon": "platoon"
-    },
-    {
-      "id": "ew_us",
-      "name": "陆军电子战分队",
-      "short": "EW",
-      "class": "ew",
-      "domain": "land",
-      "hp": 70,
-      "mp": 3.0,
-      "armor": 0.05,
-      "stealth": 0.1,
-      "sensors": [
-        "esm_std"
-      ],
-      "weapons": [],
-      "jam_radius": 4.5,
-      "jam_strength": 0.55,
-      "cost": 240,
-      "notes": "通信/雷达双频段干扰：压制敌方雷达探测并切断协同交战数据链",
-      "decoy_charges": 2,
-      "jam_bands": [
-        "radar",
-        "comm"
-      ],
-      "jam_band_weights": {
-        "radar": 1.0,
-        "comm": 0.85
-      },
-      "echelon": "company",
-      "command_radius": 5.0,
-      "command_range": 6.0
-    },
-    {
-      "id": "radar_tpy2",
-      "name": "AN/TPY-2 远程警戒雷达",
-      "short": "TPY2",
-      "class": "radar",
-      "domain": "infra",
-      "hp": 60,
-      "mp": 0.0,
-      "armor": 0.0,
-      "sensors": [
-        "radar_tpy2",
-        "esm_adv"
-      ],
-      "weapons": [],
-      "is_radar_emitter": true,
-      "cost": 380,
-      "notes": "全战区空情与弹道预警；开机即成为反辐射导弹的靶子",
-      "echelon": "company",
-      "command_radius": 5.0,
-      "command_range": 6.0
-    },
-    {
-      "id": "f35",
-      "name": "F-35A 隐身战斗机编队",
-      "short": "F35",
-      "class": "fighter",
-      "domain": "air",
-      "hp": 90,
-      "mp": 9.0,
-      "armor": 0.0,
-      "stealth": 0.7,
-      "evasion": 0.45,
-      "max_altitude": "med",
-      "sensors": [
-        "radar_apg81",
-        "esm_adv"
-      ],
-      "weapons": [
-        {
-          "ref": "aim120d",
-          "ammo": 4
-        },
-        {
-          "ref": "jdam",
-          "ammo": 2
-        },
-        {
-          "ref": "agm88",
-          "ammo": 2
-        }
-      ],
-      "cost": 620,
-      "notes": "低可探测性 + 传感器融合，可先敌发现、先敌发射",
-      "sortie_shots": 2,
-      "echelon": "platoon"
-    },
-    {
-      "id": "f15e",
-      "name": "F-15E 打击鹰编队",
-      "short": "F15E",
-      "class": "fighter",
-      "domain": "air",
-      "hp": 95,
-      "mp": 8.0,
-      "armor": 0.0,
-      "stealth": 0.15,
-      "evasion": 0.42,
-      "max_altitude": "med",
-      "sensors": [
-        "radar_apg70",
-        "esm_std"
-      ],
-      "weapons": [
-        {
-          "ref": "aim120d",
-          "ammo": 3
-        },
-        {
-          "ref": "jdam",
-          "ammo": 4
-        },
-        {
-          "ref": "jassm",
-          "ammo": 2
-        }
-      ],
-      "cost": 480,
-      "notes": "重载对地打击平台",
-      "sortie_shots": 3,
-      "echelon": "platoon"
-    },
-    {
-      "id": "mq9",
-      "name": "MQ-9 察打一体无人机",
-      "short": "MQ9",
-      "class": "uav",
-      "domain": "air",
-      "hp": 45,
-      "mp": 6.0,
-      "armor": 0.0,
-      "stealth": 0.22,
-      "evasion": 0.08,
-      "max_altitude": "low",
-      "sensors": [
-        "optical_uav",
-        "esm_std"
-      ],
-      "weapons": [
-        {
-          "ref": "hellfire",
-          "ammo": 4
-        },
-        {
-          "ref": "harpoon",
-          "ammo": 2
-        }
-      ],
-      "cost": 180,
-      "notes": "察打一体无人机；挂载鱼叉后具备反舰能力",
-      "sortie_shots": 2,
-      "echelon": "platoon"
-    },
-    {
-      "id": "e3",
-      "name": "E-3G 预警机",
-      "short": "AWACS",
-      "class": "aew",
-      "domain": "air",
-      "hp": 80,
-      "mp": 6.0,
-      "armor": 0.0,
-      "stealth": 0.0,
-      "evasion": 0.0,
-      "max_altitude": "high",
-      "sensors": [
-        "radar_e3",
-        "esm_adv"
-      ],
-      "weapons": [],
-      "cost": 700,
-      "notes": "空中指挥所：为全战区提供探测与制导支援，高价值目标",
-      "sortie_shots": 1,
-      "one_shot_kill": false,
-      "echelon": "platoon"
-    },
-    {
-      "id": "b52",
-      "name": "B-52H 战略轰炸机",
-      "short": "B52",
-      "class": "bomber",
-      "domain": "air",
-      "hp": 140,
-      "mp": 6.0,
-      "armor": 0.0,
-      "stealth": 0.05,
-      "evasion": 0.05,
-      "max_altitude": "high",
-      "sensors": [
-        "esm_std"
-      ],
-      "weapons": [
-        {
-          "ref": "jassm",
-          "ammo": 8
-        }
-      ],
-      "cost": 640,
-      "notes": "防区外弹药投射平台，严禁进入敌方防空包线",
-      "sortie_shots": 2,
-      "one_shot_kill": false,
-      "echelon": "platoon"
-    },
-    {
-      "id": "ddg_burke",
-      "name": "阿利·伯克级驱逐舰",
-      "short": "DDG",
-      "class": "destroyer",
-      "domain": "sea",
-      "hp": 200,
-      "mp": 5.0,
-      "armor": 0.25,
-      "stealth": 0.2,
-      "evasion": 0.18,
-      "sensors": [
-        "radar_aegis",
-        "sonar_hull",
-        "esm_std"
-      ],
-      "weapons": [
-        {
-          "ref": "sm6",
-          "ammo": 16
-        },
-        {
-          "ref": "tomahawk",
-          "ammo": 6
-        },
-        {
-          "ref": "mk45_127",
-          "ammo": 4
-        },
-        {
-          "ref": "sm3_iia",
-          "ammo": 2
-        },
-        {
-          "ref": "ciws_phalanx",
-          "ammo": 10
-        }
-      ],
-      "interceptors": 8,
-      "intercept_pk": 0.56,
-      "can_capture": true,
-      "cost": 720,
-      "notes": "宙斯盾舰：区域防空 + 对陆纵深打击",
-      "decoy_charges": 1,
-      "echelon": "platoon"
-    },
-    {
-      "id": "cvn",
-      "name": "核动力航母打击群",
-      "short": "CVN",
-      "class": "carrier",
-      "domain": "sea",
-      "hp": 260,
-      "mp": 4.5,
-      "armor": 0.28,
-      "stealth": 0.05,
-      "evasion": 0.1,
-      "sensors": [
-        "radar_aegis",
-        "sonar_hull",
-        "esm_std"
-      ],
-      "weapons": [
-        {
-          "ref": "carrier_airwing",
-          "ammo": 5
-        },
-        {
-          "ref": "ciws_phalanx",
-          "ammo": 12
-        }
-      ],
-      "interceptors": 6,
-      "intercept_pk": 0.46,
-      "cost": 900,
-      "notes": "力量投送核心；一旦被反舰导弹命中即丧失作战能力",
-      "decoy_charges": 1,
-      "echelon": "platoon"
-    },
-    {
-      "id": "ssn_va",
-      "name": "弗吉尼亚级攻击核潜艇",
-      "short": "SSN",
-      "class": "sub",
-      "domain": "sub",
-      "hp": 120,
-      "mp": 4.2,
-      "armor": 0.15,
-      "stealth": 0.72,
-      "evasion": 0.3,
-      "sensors": [
-        "sonar_sub",
-        "esm_std"
-      ],
-      "weapons": [
-        {
-          "ref": "mk48",
-          "ammo": 4
-        },
-        {
-          "ref": "tomahawk",
-          "ammo": 6
-        }
-      ],
-      "cost": 700,
-      "notes": "隐蔽突防，可对陆纵深发射巡航导弹",
-      "decoy_charges": 1,
-      "echelon": "platoon"
-    },
-    {
-      "id": "t90m",
-      "name": "T-90M 突破坦克连",
-      "short": "T90M",
-      "class": "mbt",
-      "domain": "land",
-      "hp": 125,
-      "mp": 3.2,
-      "armor": 0.45,
-      "stealth": 0.05,
-      "evasion": 0.1,
-      "sensors": [
-        "ir_thermal"
-      ],
-      "weapons": [
-        {
-          "ref": "2a46_125",
-          "ammo": 8
-        },
-        {
-          "ref": "9m119",
-          "ammo": 2
-        }
-      ],
-      "can_capture": true,
-      "cost": 330,
-      "notes": "化石反应装甲 + 主动防护系统",
-      "datalink": false,
-      "echelon": "platoon"
-    },
-    {
-      "id": "bmp3",
-      "name": "BMP-3 步战车连",
-      "short": "BMP3",
-      "class": "ifv",
-      "domain": "land",
-      "hp": 88,
-      "mp": 3.8,
-      "armor": 0.18,
-      "stealth": 0.04,
-      "evasion": 0.16,
-      "sensors": [
-        "ir_thermal"
-      ],
-      "weapons": [
-        {
-          "ref": "2a42_30",
-          "ammo": 10
-        },
-        {
-          "ref": "9m117",
-          "ammo": 3
-        }
-      ],
-      "can_capture": true,
-      "cost": 200,
-      "datalink": false,
-      "echelon": "platoon"
-    },
-    {
-      "id": "naval_inf",
-      "name": "海军步兵连",
-      "short": "NVINF",
-      "class": "infantry",
-      "domain": "land",
-      "hp": 82,
-      "mp": 3.0,
-      "armor": 0.1,
-      "stealth": 0.04,
-      "evasion": 0.18,
-      "sensors": [
-        "ir_thermal"
-      ],
-      "weapons": [
-        {
-          "ref": "2a42_30",
-          "ammo": 8
-        },
-        {
-          "ref": "9m117",
-          "ammo": 2
-        }
-      ],
-      "can_capture": true,
-      "amphibious": true,
-      "cost": 260,
-      "notes": "两栖投送能力：可越过海峡夺取岛屿要点，涉水航渡代价较高",
-      "datalink": false,
-      "entrench_bonus": 0.18,
-      "echelon": "platoon"
-    },
-    {
-      "id": "msta",
-      "name": "2S19M2 姆斯塔自行火炮连",
-      "short": "2S19",
-      "class": "arty",
-      "domain": "land",
-      "hp": 82,
-      "mp": 2.6,
-      "armor": 0.1,
-      "stealth": 0.03,
-      "sensors": [
-        "ir_thermal"
-      ],
-      "weapons": [
-        {
-          "ref": "2s19_152",
-          "ammo": 5
-        }
-      ],
-      "cost": 240,
-      "datalink": false,
-      "echelon": "platoon"
-    },
-    {
-      "id": "smerch",
-      "name": "BM-30 龙卷风火箭炮连",
-      "short": "BM30",
-      "class": "mlrs",
-      "domain": "land",
-      "hp": 78,
-      "mp": 2.9,
-      "armor": 0.06,
-      "stealth": 0.04,
-      "sensors": [
-        "ir_thermal"
-      ],
-      "weapons": [
-        {
-          "ref": "9m55_smerch",
-          "ammo": 4
-        }
-      ],
-      "cost": 250,
-      "notes": "面杀伤火力，对集结部队威胁极大",
-      "datalink": false,
-      "echelon": "platoon"
-    },
-    {
-      "id": "s400",
-      "name": "S-400 防空营",
-      "short": "S400",
-      "class": "sam",
-      "domain": "land",
-      "hp": 100,
-      "mp": 1.8,
-      "armor": 0.1,
-      "sensors": [
-        "radar_s400"
-      ],
-      "weapons": [
-        {
-          "ref": "40n6",
-          "ammo": 8
-        },
-        {
-          "ref": "48n6dm",
-          "ammo": 8
-        },
-        {
-          "ref": "prs1m",
-          "ammo": 6
-        }
-      ],
-      "interceptors": 6,
-      "intercept_pk": 0.62,
-      "cost": 480,
-      "notes": "400 km 级区域拒止核心，迫使敌方航空兵远离",
-      "echelon": "platoon"
-    },
-    {
-      "id": "pantsir",
-      "name": "铠甲-S1 弹炮结合防空",
-      "short": "PANTSIR",
-      "class": "sam",
-      "domain": "land",
-      "hp": 65,
-      "mp": 3.0,
-      "armor": 0.08,
-      "sensors": [
-        "radar_pantsir",
-        "ir_pod"
-      ],
-      "weapons": [
-        {
-          "ref": "57e6",
-          "ammo": 8
-        },
-        {
-          "ref": "ciws_ak630",
-          "ammo": 6
-        }
-      ],
-      "interceptors": 4,
-      "intercept_pk": 0.38,
-      "cost": 180,
-      "notes": "要地末端防御，专打巡航导弹与无人机",
-      "datalink": false,
-      "echelon": "platoon"
-    },
-    {
-      "id": "ew_ru",
-      "name": "克拉苏哈-4 电子战系统",
-      "short": "EW",
-      "class": "ew",
-      "domain": "land",
-      "hp": 80,
-      "mp": 3.0,
-      "armor": 0.05,
-      "stealth": 0.08,
-      "sensors": [
-        "esm_adv"
-      ],
-      "weapons": [],
-      "jam_radius": 5.5,
-      "jam_strength": 0.65,
-      "cost": 300,
-      "notes": "宽带干扰系统：雷达/通信/导航三频段全覆盖，可针对不同目标切换重点",
-      "decoy_charges": 2,
-      "jam_bands": [
-        "radar",
-        "comm",
-        "nav"
-      ],
-      "jam_band_weights": {
-        "radar": 1.0,
-        "comm": 0.8,
-        "nav": 0.75
-      },
-      "echelon": "company",
-      "command_radius": 5.0,
-      "command_range": 6.0
-    },
-    {
-      "id": "radar_container",
-      "name": "集装箱超视距雷达",
-      "short": "BOX",
-      "class": "radar",
-      "domain": "infra",
-      "hp": 65,
-      "mp": 0.0,
-      "armor": 0.0,
-      "sensors": [
-        "radar_container",
-        "esm_adv"
-      ],
-      "weapons": [],
-      "is_radar_emitter": true,
-      "cost": 360,
-      "notes": "超视距天波雷达，可发现数百公里外的空中与海面目标",
-      "echelon": "company",
-      "command_radius": 5.0,
-      "command_range": 6.0
-    },
-    {
-      "id": "su35",
-      "name": "Su-35S 战斗机编队",
-      "short": "SU35",
-      "class": "fighter",
-      "domain": "air",
-      "hp": 95,
-      "mp": 9.0,
-      "armor": 0.0,
-      "stealth": 0.1,
-      "evasion": 0.45,
-      "max_altitude": "med",
-      "sensors": [
-        "radar_irbis",
-        "esm_std"
-      ],
-      "weapons": [
-        {
-          "ref": "r77_1",
-          "ammo": 4
-        },
-        {
-          "ref": "r37m",
-          "ammo": 2
-        },
-        {
-          "ref": "kh31p",
-          "ammo": 2
-        }
-      ],
-      "cost": 520,
-      "notes": "超机动性 + 超远程空空导弹，专猎预警机",
-      "sortie_shots": 3,
-      "echelon": "platoon"
-    },
-    {
-      "id": "su34",
-      "name": "Su-34 战斗轰炸机编队",
-      "short": "SU34",
-      "class": "fighter",
-      "domain": "air",
-      "hp": 105,
-      "mp": 8.0,
-      "armor": 0.0,
-      "stealth": 0.08,
-      "evasion": 0.38,
-      "max_altitude": "med",
-      "sensors": [
-        "radar_irbis",
-        "esm_std"
-      ],
-      "weapons": [
-        {
-          "ref": "fab500",
-          "ammo": 4
-        },
-        {
-          "ref": "kh31p",
-          "ammo": 2
-        },
-        {
-          "ref": "r77_1",
-          "ammo": 2
-        }
-      ],
-      "cost": 450,
-      "sortie_shots": 3,
-      "echelon": "platoon"
-    },
-    {
-      "id": "a50",
-      "name": "A-50U 预警机",
-      "short": "A50",
-      "class": "aew",
-      "domain": "air",
-      "hp": 85,
-      "mp": 6.0,
-      "armor": 0.0,
-      "stealth": 0.0,
-      "evasion": 0.0,
-      "max_altitude": "high",
-      "sensors": [
-        "radar_a50",
-        "esm_adv"
-      ],
-      "weapons": [],
-      "cost": 680,
-      "notes": "空中雷达与指挥节点",
-      "sortie_shots": 1,
-      "one_shot_kill": false,
-      "echelon": "platoon"
-    },
-    {
-      "id": "tu22m3",
-      "name": "Tu-22M3 逆火轰炸机",
-      "short": "TU22",
-      "class": "bomber",
-      "domain": "air",
-      "hp": 130,
-      "mp": 7.0,
-      "armor": 0.0,
-      "stealth": 0.03,
-      "evasion": 0.08,
-      "max_altitude": "high",
-      "sensors": [
-        "esm_std"
-      ],
-      "weapons": [
-        {
-          "ref": "kh101",
-          "ammo": 4
-        }
-      ],
-      "cost": 600,
-      "sortie_shots": 2,
-      "one_shot_kill": false,
-      "echelon": "platoon"
-    },
-    {
-      "id": "iskander",
-      "name": "伊斯坎德尔-M 导弹旅",
-      "short": "ISK",
-      "class": "mlrs",
-      "domain": "land",
-      "hp": 75,
-      "mp": 4.0,
-      "armor": 0.05,
-      "stealth": 0.1,
-      "evasion": 0.3,
-      "sensors": [
-        "esm_std"
-      ],
-      "weapons": [
-        {
-          "ref": "9m723",
-          "ammo": 2
-        },
-        {
-          "ref": "9m729",
-          "ammo": 2
-        }
-      ],
-      "cost": 460,
-      "notes": "机动发射车，打击纵深指挥所与机场；发射即需转移",
-      "datalink": false,
-      "echelon": "platoon"
-    },
-    {
-      "id": "mig31k",
-      "name": "MiG-31K 匕首载机",
-      "short": "MIG31",
-      "class": "fighter",
-      "domain": "air",
-      "hp": 100,
-      "mp": 9.5,
-      "armor": 0.0,
-      "stealth": 0.06,
-      "evasion": 0.35,
-      "max_altitude": "high",
-      "sensors": [
-        "radar_irbis",
-        "esm_std"
-      ],
-      "weapons": [
-        {
-          "ref": "kh47m2",
-          "ammo": 1
-        }
-      ],
-      "cost": 560,
-      "notes": "高空高速发射平台，投放后立即脱离",
-      "sortie_shots": 1,
-      "echelon": "platoon"
-    },
-    {
-      "id": "slava",
-      "name": "光荣级导弹巡洋舰",
-      "short": "CG",
-      "class": "destroyer",
-      "domain": "sea",
-      "hp": 190,
-      "mp": 4.4,
-      "armor": 0.22,
-      "stealth": 0.08,
-      "evasion": 0.12,
-      "sensors": [
-        "radar_top_pair",
-        "sonar_hull",
-        "esm_std"
-      ],
-      "weapons": [
-        {
-          "ref": "p800",
-          "ammo": 6
-        },
-        {
-          "ref": "48n6dm",
-          "ammo": 8
-        },
-        {
-          "ref": "ciws_ak630",
-          "ammo": 8
-        }
-      ],
-      "interceptors": 4,
-      "intercept_pk": 0.48,
-      "can_capture": true,
-      "cost": 660,
-      "notes": "重型反舰火力平台，P-800 饱和攻击是航母的主要威胁",
-      "decoy_charges": 1,
-      "echelon": "platoon"
-    },
-    {
-      "id": "kilo",
-      "name": "基洛级常规潜艇",
-      "short": "SSK",
-      "class": "sub",
-      "domain": "sub",
-      "hp": 85,
-      "mp": 3.8,
-      "armor": 0.1,
-      "stealth": 0.62,
-      "evasion": 0.22,
-      "sensors": [
-        "sonar_sub",
-        "esm_std"
-      ],
-      "weapons": [
-        {
-          "ref": "ugst",
-          "ammo": 4
-        },
-        {
-          "ref": "kalibr",
-          "ammo": 3
-        },
-        {
-          "ref": "ciws_ak630",
-          "ammo": 4
-        }
-      ],
-      "cost": 460,
-      "notes": "静音性能优异，适合近岸伏击",
-      "datalink": false,
-      "decoy_charges": 1,
-      "echelon": "platoon"
-    },
-    {
-      "id": "sat_blue",
-      "name": "蓝方侦察卫星",
-      "short": "SAT",
-      "class": "satellite",
-      "domain": "space",
-      "hp": 30,
-      "mp": 0.0,
-      "armor": 0.0,
-      "stealth": 0.0,
-      "sensors": [],
-      "weapons": [],
-      "cost": 500,
-      "notes": "每 3 回合过顶一次，全图揭示敌方目标（识别级）",
-      "evasion": 0.55,
-      "echelon": "platoon"
-    },
-    {
-      "id": "sat_red",
-      "name": "红方侦察卫星",
-      "short": "SAT",
-      "class": "satellite",
-      "domain": "space",
-      "hp": 30,
-      "mp": 0.0,
-      "armor": 0.0,
-      "stealth": 0.0,
-      "sensors": [],
-      "weapons": [],
-      "cost": 500,
-      "notes": "每 3 回合过顶一次，全图揭示敌方目标（识别级）",
-      "evasion": 0.55,
-      "echelon": "platoon"
-    },
-    {
-      "id": "thaad",
-      "name": "THAAD 高空反导连",
-      "short": "THAAD",
-      "class": "sam",
-      "domain": "land",
-      "hp": 85,
-      "mp": 1.4,
-      "armor": 0.08,
-      "stealth": 0.0,
-      "evasion": 0.0,
-      "sensors": [
-        "radar_patriot"
-      ],
-      "weapons": [
-        {
-          "ref": "thaad_int",
-          "ammo": 10
-        }
-      ],
-      "interceptors": 6,
-      "intercept_pk": 0.66,
-      "cost": 520,
-      "notes": "末段高空拦截，兼顾反卫星；对高超音速目标效果有限",
-      "echelon": "platoon"
-    },
-    {
-      "id": "inf_light",
-      "name": "轻步兵连",
-      "short": "INF",
-      "class": "infantry",
-      "domain": "land",
-      "hp": 80,
-      "mp": 2.6,
-      "armor": 0.05,
-      "stealth": 0.28,
-      "evasion": 0.26,
-      "sensors": [
-        "ir_thermal"
-      ],
-      "weapons": [
-        {
-          "ref": "javelin",
-          "ammo": 3
-        },
-        {
-          "ref": "mg_762",
-          "ammo": 12
-        }
-      ],
-      "can_capture": true,
-      "entrench_bonus": 0.2,
-      "datalink": false,
-      "cost": 120,
-      "notes": "徒步步兵：目标小、易隐蔽，驻守可构筑工事；面杀伤火力对其威胁极大",
-      "echelon": "platoon"
-    },
-    {
-      "id": "inf_motor",
-      "name": "摩步连",
-      "short": "MOT",
-      "class": "infantry",
-      "domain": "land",
-      "hp": 78,
-      "mp": 3.0,
-      "armor": 0.06,
-      "stealth": 0.24,
-      "evasion": 0.24,
-      "sensors": [
-        "ir_thermal"
-      ],
-      "weapons": [
-        {
-          "ref": "rpg7",
-          "ammo": 4
-        },
-        {
-          "ref": "mg_762",
-          "ammo": 12
-        }
-      ],
-      "can_capture": true,
-      "entrench_bonus": 0.18,
-      "datalink": false,
-      "cost": 130,
-      "notes": "摩托化步兵：机动性好，城区与林地防御效率高",
-      "echelon": "platoon"
-    },
-    {
-      "id": "j20",
-      "name": "歼-20 隐身战斗机编队",
-      "short": "J20",
-      "class": "fighter",
-      "domain": "air",
-      "hp": 95,
-      "mp": 9.0,
-      "armor": 0.0,
-      "stealth": 0.82,
-      "evasion": 0.48,
-      "max_altitude": "med",
-      "sensors": [
-        "radar_klj7a",
-        "esm_adv"
-      ],
-      "weapons": [
-        {
-          "ref": "pl15",
-          "ammo": 4
-        },
-        {
-          "ref": "pl10",
-          "ammo": 2
-        }
-      ],
-      "cost": 680,
-      "sortie_shots": 2,
-      "notes": "低可探测性 + 超视距空战：先敌发现、先敌发射；机腹弹舱限制载弹量",
-      "echelon": "platoon"
-    },
-    {
-      "id": "j16",
-      "name": "歼-16 多用途战斗机编队",
-      "short": "J16",
-      "class": "fighter",
-      "domain": "air",
-      "hp": 105,
-      "mp": 8.0,
-      "armor": 0.0,
-      "stealth": 0.08,
-      "evasion": 0.42,
-      "max_altitude": "med",
-      "sensors": [
-        "radar_klj7a",
-        "esm_std"
-      ],
-      "weapons": [
-        {
-          "ref": "pl15",
-          "ammo": 2
-        },
-        {
-          "ref": "pl10",
-          "ammo": 2
-        },
-        {
-          "ref": "yj83k",
-          "ammo": 2
-        }
-      ],
-      "cost": 560,
-      "sortie_shots": 3,
-      "notes": "重型多用途平台：制空、反舰、对地一机通吃，挂架多、可持续输出",
-      "echelon": "platoon"
-    },
-    {
-      "id": "kj500",
-      "name": "空警-500 预警机",
-      "short": "KJ500",
-      "class": "aew",
-      "domain": "air",
-      "hp": 120,
-      "mp": 7.0,
-      "armor": 0.0,
-      "stealth": 0.0,
-      "evasion": 0.1,
-      "max_altitude": "high",
-      "sensors": [
-        "radar_kj500",
-        "esm_adv"
-      ],
-      "weapons": [],
-      "cost": 700,
-      "one_shot_kill": false,
-      "sortie_shots": 1,
-      "notes": "数字阵列雷达：为整个战区提供跟踪诸元，是信火一体的核心节点",
-      "echelon": "platoon"
-    },
-    {
-      "id": "type055",
-      "name": "055 型驱逐舰",
-      "short": "055",
-      "class": "destroyer",
-      "domain": "sea",
-      "hp": 230,
-      "mp": 5.0,
-      "armor": 0.28,
-      "stealth": 0.18,
-      "evasion": 0.2,
-      "sensors": [
-        "radar_346b",
-        "sonar_hull",
-        "esm_adv"
-      ],
-      "weapons": [
-        {
-          "ref": "yj21",
-          "ammo": 2
-        },
-        {
-          "ref": "yj18",
-          "ammo": 6
-        },
-        {
-          "ref": "hhq9b",
-          "ammo": 8
-        },
-        {
-          "ref": "hpj45_130",
-          "ammo": 2
-        },
-        {
-          "ref": "ciws_1130",
-          "ammo": 10
-        }
-      ],
-      "interceptors": 8,
-      "intercept_pk": 0.6,
-      "can_capture": true,
-      "decoy_charges": 1,
-      "cost": 820,
-      "notes": "万吨大驱：112 单元垂发，反舰/防空/对陆全能，可控制海上要点",
-      "echelon": "platoon"
-    },
-    {
-      "id": "type052d",
-      "name": "052D 型驱逐舰",
-      "short": "052D",
-      "class": "destroyer",
-      "domain": "sea",
-      "hp": 185,
-      "mp": 5.0,
-      "armor": 0.24,
-      "stealth": 0.16,
-      "evasion": 0.2,
-      "sensors": [
-        "radar_346b",
-        "sonar_hull",
-        "esm_std"
-      ],
-      "weapons": [
-        {
-          "ref": "yj18",
-          "ammo": 8
-        },
-        {
-          "ref": "hhq9b",
-          "ammo": 8
-        },
-        {
-          "ref": "hpj45_130",
-          "ammo": 1
-        },
-        {
-          "ref": "ciws_1130",
-          "ammo": 8
-        }
-      ],
-      "interceptors": 7,
-      "intercept_pk": 0.55,
-      "can_capture": true,
-      "decoy_charges": 1,
-      "cost": 640,
-      "notes": "通用驱逐舰：以反舰为主，兼顾区域防空",
-      "echelon": "platoon"
-    },
-    {
-      "id": "type054a",
-      "name": "054A 型护卫舰",
-      "short": "054A",
-      "class": "frigate",
-      "domain": "sea",
-      "hp": 140,
-      "mp": 5.5,
-      "armor": 0.18,
-      "stealth": 0.12,
-      "evasion": 0.22,
-      "sensors": [
-        "radar_381",
-        "sonar_hull",
-        "esm_std"
-      ],
-      "weapons": [
-        {
-          "ref": "yj83",
-          "ammo": 6
-        },
-        {
-          "ref": "hhq16",
-          "ammo": 8
-        },
-        {
-          "ref": "hpj45_130",
-          "ammo": 1
-        }
-      ],
-      "interceptors": 5,
-      "intercept_pk": 0.48,
-      "can_capture": true,
-      "cost": 380,
-      "notes": "护航主力：中程防空 + 反舰，适合编队屏卫",
-      "echelon": "platoon"
-    },
-    {
-      "id": "df17_bde",
-      "name": "东风-17 高超声速导弹旅",
-      "short": "DF17",
-      "class": "mlrs",
-      "domain": "land",
-      "hp": 110,
-      "mp": 2.2,
-      "armor": 0.05,
-      "stealth": 0.12,
-      "evasion": 0.0,
-      "sensors": [
-        "esm_std"
-      ],
-      "weapons": [
-        {
-          "ref": "df17",
-          "ammo": 2
-        }
-      ],
-      "cost": 780,
-      "notes": "陆基高超声速打击：射程覆盖整个战区，几乎无法拦截，但备弹极少",
-      "echelon": "platoon"
-    },
-    {
-      "id": "b1b",
-      "name": "B-1B 枪骑兵轰炸机",
-      "short": "B1B",
-      "class": "bomber",
-      "domain": "air",
-      "hp": 150,
-      "mp": 8.0,
-      "armor": 0.0,
-      "stealth": 0.06,
-      "evasion": 0.15,
-      "max_altitude": "med",
-      "sensors": [
-        "radar_apg70",
-        "esm_adv"
-      ],
-      "weapons": [
-        {
-          "ref": "agm158c",
-          "ammo": 8
-        },
-        {
-          "ref": "jassm_er",
-          "ammo": 6
-        }
-      ],
-      "cost": 900,
-      "one_shot_kill": false,
-      "sortie_shots": 2,
-      "notes": "防区外饱和打击平台：一次可投射十余枚隐身巡航导弹",
-      "echelon": "platoon"
-    },
-    {
-      "id": "df26_bde",
-      "name": "东风-26 导弹旅",
-      "short": "DF26",
-      "class": "mlrs",
-      "domain": "land",
-      "hp": 110,
-      "mp": 2.2,
-      "armor": 0.05,
-      "stealth": 0.14,
-      "evasion": 0.0,
-      "sensors": [
-        "esm_std"
-      ],
-      "weapons": [
-        {
-          "ref": "df26",
-          "ammo": 2
-        }
-      ],
-      "cost": 760,
-      "can_fortify": true,
-      "notes": "反舰弹道导弹：射程覆盖整个战区，可打击海上机动目标",
-      "echelon": "platoon"
-    },
-    {
-      "id": "df41_bde",
-      "name": "东风-41 洲际导弹旅",
-      "short": "DF41",
-      "class": "mlrs",
-      "domain": "land",
-      "hp": 120,
-      "mp": 2.0,
-      "armor": 0.06,
-      "stealth": 0.18,
-      "evasion": 0.0,
-      "sensors": [
-        "esm_elint"
-      ],
-      "weapons": [
-        {
-          "ref": "df41",
-          "ammo": 1
-        }
-      ],
-      "cost": 1200,
-      "can_fortify": true,
-      "fort_power": 2,
-      "notes": "战略底牌：一次只能发射一枚，命中即摧毁任何目标",
-      "echelon": "platoon"
-    },
-    {
-      "id": "hq17",
-      "name": "红旗-17A 近程防空连",
-      "short": "HQ17",
-      "class": "sam",
-      "domain": "land",
-      "hp": 75,
-      "mp": 3.4,
-      "armor": 0.08,
-      "stealth": 0.1,
-      "evasion": 0.1,
-      "sensors": [
-        "radar_sentinel",
-        "ir_irst"
-      ],
-      "weapons": [
-        {
-          "ref": "hq17_missile",
-          "ammo": 10
-        }
-      ],
-      "interceptors": 6,
-      "intercept_pk": 0.62,
-      "cost": 300,
-      "can_fortify": true,
-      "notes": "随伴防空：专门拦截巡航导弹与精确制导弹药",
-      "echelon": "platoon"
-    },
-    {
-      "id": "eng",
-      "name": "战斗工兵连",
-      "short": "ENG",
-      "class": "infantry",
-      "domain": "land",
-      "hp": 85,
-      "mp": 2.8,
-      "armor": 0.06,
-      "stealth": 0.14,
-      "evasion": 0.18,
-      "sensors": [
-        "ir_thermal"
-      ],
-      "weapons": [
-        {
-          "ref": "mg_762",
-          "ammo": 6
-        },
-        {
-          "ref": "pf98",
-          "ammo": 3
-        }
-      ],
-      "can_capture": true,
-      "can_fortify": true,
-      "fort_power": 2,
-      "entrench_bonus": 0.22,
-      "datalink": false,
-      "cost": 160,
-      "notes": "工兵：可在要点快速构筑/修复工事，也能用火箭筒破障攻坚",
-      "echelon": "platoon"
-    },
-    {
-      "id": "ew_radar_us",
-      "name": "AN/TLQ-32 雷达干扰连",
-      "short": "TLQ32",
-      "class": "ew",
-      "domain": "land",
-      "hp": 65,
-      "mp": 3.0,
-      "armor": 0.05,
-      "stealth": 0.2,
-      "evasion": 0.15,
-      "sensors": [
-        "esm_std"
-      ],
-      "weapons": [],
-      "jam_radius": 6.0,
-      "jam_strength": 0.7,
-      "jam_bands": [
-        "radar"
-      ],
-      "jam_band_weights": {
-        "radar": 1.0
-      },
-      "is_radar_emitter": false,
-      "cost": 280,
-      "notes": "专用雷达干扰机：压制范围大但只打雷达频段，对数据链与卫星导航无效",
-      "echelon": "company",
-      "command_radius": 5.0,
-      "command_range": 6.0
-    },
-    {
-      "id": "ew_comm_us",
-      "name": "通信干扰连",
-      "short": "COMJ",
-      "class": "ew",
-      "domain": "land",
-      "hp": 62,
-      "mp": 3.2,
-      "armor": 0.04,
-      "stealth": 0.24,
-      "evasion": 0.18,
-      "sensors": [
-        "esm_std"
-      ],
-      "weapons": [],
-      "jam_radius": 4.0,
-      "jam_strength": 0.75,
-      "jam_bands": [
-        "comm"
-      ],
-      "jam_band_weights": {
-        "comm": 1.0
-      },
-      "is_radar_emitter": false,
-      "cost": 220,
-      "notes": "专断数据链：切断敌方信火一体协同，迫使其各自为战",
-      "echelon": "company",
-      "command_radius": 5.0,
-      "command_range": 6.0
-    },
-    {
-      "id": "ew_nav_us",
-      "name": "导航压制连",
-      "short": "NAVJ",
-      "class": "ew",
-      "domain": "land",
-      "hp": 60,
-      "mp": 2.8,
-      "armor": 0.04,
-      "stealth": 0.26,
-      "evasion": 0.16,
-      "sensors": [
-        "esm_std"
-      ],
-      "weapons": [],
-      "jam_radius": 5.0,
-      "jam_strength": 0.6,
-      "jam_bands": [
-        "nav"
-      ],
-      "jam_band_weights": {
-        "nav": 1.0
-      },
-      "is_radar_emitter": false,
-      "cost": 260,
-      "notes": "压制北斗/ GPS 导航：使敌方精确制导弹药退化到惯导精度",
-      "echelon": "company",
-      "command_radius": 5.0,
-      "command_range": 6.0
-    },
-    {
-      "id": "ew_wide_ru",
-      "name": "宽带干扰站",
-      "short": "BWJ",
-      "class": "ew",
-      "domain": "land",
-      "hp": 75,
-      "mp": 2.6,
-      "armor": 0.07,
-      "stealth": 0.18,
-      "evasion": 0.12,
-      "sensors": [
-        "esm_adv"
-      ],
-      "weapons": [],
-      "jam_radius": 7.0,
-      "jam_strength": 0.6,
-      "jam_bands": [
-        "radar",
-        "comm",
-        "nav"
-      ],
-      "jam_band_weights": {
-        "radar": 0.9,
-        "comm": 0.9,
-        "nav": 0.9
-      },
-      "is_radar_emitter": false,
-      "cost": 340,
-      "notes": "宽带干扰站：三频段均衡压制，但单位造价高、机动性差",
-      "echelon": "company",
-      "command_radius": 5.0,
-      "command_range": 6.0
-    },
-    {
-      "id": "hq_battalion",
-      "name": "营指挥所",
-      "short": "HQ营",
-      "class": "hq",
-      "domain": "land",
-      "hp": 55,
-      "mp": 3.4,
-      "armor": 0.1,
-      "stealth": 0.16,
-      "evasion": 0.1,
-      "sensors": [
-        "esm_adv"
-      ],
-      "weapons": [
-        {
-          "ref": "mg_762",
-          "ammo": 6
-        }
-      ],
-      "can_capture": true,
-      "echelon": "company",
-      "command_radius": 6.0,
-      "command_range": 7.0,
-      "cost": 180,
-      "notes": "营级指挥所：可向连级下达集中火力与固守指令，本身火力有限"
-    },
-    {
-      "id": "hq_brigade",
-      "name": "旅指挥所",
-      "short": "HQ旅",
-      "class": "hq",
-      "domain": "land",
-      "hp": 70,
-      "mp": 3.0,
-      "armor": 0.12,
-      "stealth": 0.14,
-      "evasion": 0.08,
-      "sensors": [
-        "esm_elint"
-      ],
-      "weapons": [
-        {
-          "ref": "mg_762",
-          "ammo": 8
-        }
-      ],
-      "can_capture": true,
-      "echelon": "brigade",
-      "command_radius": 9.0,
-      "command_range": 10.0,
-      "cost": 320,
-      "notes": "旅级指挥所：可指挥营级单位，跨区域下达集中火力指令"
-    },
-    {
-      "id": "ah64",
-      "name": "AH-64D 武装直升机",
-      "short": "AH-64D",
-      "class": "attack_heli",
-      "domain": "air",      "max_altitude": "low",
-      "hp": 70,
-      "mp": 4.0,
-      "armor": 0.25,
-      "stealth": 0.18,
-      "evasion": 0.34,
-      "sensors": [
-        "ir_pod",
-        "ir_irst",
-        "radar_apg81"
-      ],
-      "weapons": [
-        {
-          "ref": "agm114",
-          "ammo": 8
-        },
-        {
-          "ref": "hyd70",
-          "ammo": 38
-        }
-      ],
-      "can_capture": false,
-      "cost": 620,
-      "notes": "低空贴地突击，雷达特征小；可与地面部队同格协同",
-      "echelon": "company"
-    },
-    {
-      "id": "s70",
-      "name": "MH-60R 海鸦反潜直升机",
-      "short": "MH-60R",
-      "class": "heli",
-      "domain": "air",      "max_altitude": "low",
-      "hp": 60,
-      "mp": 3.8,
-      "armor": 0.2,
-      "stealth": 0.2,
-      "evasion": 0.3,
-      "sensors": [
-        "sonar_towed",
-        "radar_apg81"
-      ],
-      "weapons": [
-        {
-          "ref": "mk_torpedo",
-          "ammo": 4
-        }
-      ],
-      "can_capture": false,
-      "cost": 520,
-      "notes": "吊放声呐搜索潜艇，可长期悬停在同一片海域",
-      "echelon": "company"
-    },
-    {
-      "id": "ch53",
-      "name": "CH-53K 重型运输直升机",
-      "short": "CH-53K",
-      "class": "transport",
-      "domain": "air",      "max_altitude": "low",
-      "hp": 85,
-      "mp": 3.0,
-      "armor": 0.28,
-      "stealth": 0.12,
-      "evasion": 0.2,
-      "sensors": [
-        "radar_apg81"
-      ],
-      "weapons": [],
-      "can_capture": false,
-      "cost": 480,
-      "notes": "重型运输平台，可把地面部队快速投送到前沿",
-      "echelon": "company"
-    },
-    {
-      "id": "f16c",
-      "name": "F-16C Block 40 战斗机",
-      "short": "F-16C",
-      "class": "fighter",
-      "domain": "air",      "max_altitude": "med",
-      "hp": 85,
-      "mp": 4.2,
-      "armor": 0.3,
-      "stealth": 0.1,
-      "evasion": 0.4,
-      "sensors": [
-        "radar_apg70",
-        "ir_irst"
-      ],
-      "weapons": [
-        {
-          "ref": "aim9x",
-          "ammo": 6
-        }
-      ],
-      "can_capture": false,
-      "cost": 460,
-      "notes": "多用途战斗机，兼顾制空与对地",
-      "echelon": "squadron"
-    },
-    {
-      "id": "f18e",
-      "name": "F/A-18E 超级大黄蜂",
-      "short": "F/A-18E",
-      "class": "fighter",
-      "domain": "air",      "max_altitude": "med",
-      "hp": 90,
-      "mp": 4.0,
-      "armor": 0.32,
-      "stealth": 0.08,
-      "evasion": 0.38,
-      "sensors": [
-        "radar_apg81",
-        "ir_pod"
-      ],
-      "weapons": [
-        {
-          "ref": "aim9x",
-          "ammo": 6
-        },
-        {
-          "ref": "agm88",
-          "ammo": 2
-        }
-      ],
-      "can_capture": false,
-      "cost": 500,
-      "notes": "兼具对空与反辐射能力，可猎杀开机雷达的防空系统",
-      "echelon": "squadron"
-    },
-    {
-      "id": "c130",
-      "name": "C-130J 大力神运输机",
-      "short": "C-130J",
-      "class": "transport",
-      "domain": "air",      "max_altitude": "low",
-      "hp": 95,
-      "mp": 2.8,
-      "armor": 0.3,
-      "stealth": 0.08,
-      "evasion": 0.22,
-      "sensors": [
-        "radar_apg81"
-      ],
-      "weapons": [],
-      "can_capture": false,
-      "cost": 540,
-      "notes": "战略空运平台，把战役纵深的部队投送到战场",
-      "echelon": "squadron"
-    },
-    {
-      "id": "llsn",
-      "name": "圣安东尼奥级两栖支援舰",
-      "short": "LSS",
-      "class": "amphib",
-      "domain": "sea",
-      "hp": 150,
-      "mp": 2.6,
-      "armor": 0.34,
-      "stealth": 0.22,
-      "evasion": 0.18,
-      "sensors": [
-        "radar_aegis",
-        "sonar_hull"
-      ],
-      "weapons": [
-        {
-          "ref": "essm",
-          "ammo": 12
-        },
-        {
-          "ref": "shorad_gun",
-          "ammo": 400
-        }
-      ],
-      "can_capture": false,
-      "cost": 620,
-      "notes": "两栖支援舰，兼有防空与近程火力，还能装载登陆部队",
-      "echelon": "flotilla"
-    },
-    {
-      "id": "m142_pz",
-      "name": "M142 HIMARS 远程炮兵连",
-      "short": "HIMARS",
-      "class": "mlrs",
-      "domain": "land",
-      "hp": 78,
-      "mp": 3.0,
-      "armor": 0.18,
-      "stealth": 0.12,
-      "evasion": 0.2,
-      "sensors": [
-        "ir_thermal"
-      ],
-      "weapons": [
-        {
-          "ref": "gmmlrs",
-          "ammo": 6
-        },
-        {
-          "ref": "prsm",
-          "ammo": 2
-        }
-      ],
-      "can_capture": true,
-      "cost": 300,
-      "notes": "模块化装填，可换 GMLRS 精确制导或 ATACMS 弹道弹",
-      "echelon": "battalion"
-    }
-  ],
-  "presets": {
-    "loadouts": [
-      {
-        "id": "cap_remote",
-        "name": "远程制空",
-        "domain": "air",
-        "desc": "全远程空空挂载，专猎预警机与加油机",
-        "weapons": [
-          {
-            "ref": "pl15",
-            "ammo": 6
-          },
-          {
-            "ref": "pl10",
-            "ammo": 2
-          }
-        ]
-      },
-      {
-        "id": "cap_west",
-        "name": "制空（美制）",
-        "domain": "air",
-        "desc": "AIM-120D ×6 + AIM-9X ×2",
-        "weapons": [
-          {
-            "ref": "aim120d",
-            "ammo": 6
-          },
-          {
-            "ref": "aim9x",
-            "ammo": 2
-          }
-        ]
-      },
-      {
-        "id": "strike_multirole",
-        "name": "多用途对地",
-        "domain": "air",
-        "desc": "滑翔炸弹 + 自卫空空弹",
-        "weapons": [
-          {
-            "ref": "ls6",
-            "ammo": 4
-          },
-          {
-            "ref": "pl10",
-            "ammo": 2
-          },
-          {
-            "ref": "pl15",
-            "ammo": 2
-          }
-        ]
-      },
-      {
-        "id": "anti_ship_air",
-        "name": "航空反舰",
-        "domain": "air",
-        "desc": "空射反舰导弹饱和攻击",
-        "weapons": [
-          {
-            "ref": "yj83k",
-            "ammo": 4
-          },
-          {
-            "ref": "pl10",
-            "ammo": 2
-          }
-        ]
-      },
-      {
-        "id": "sead",
-        "name": "压制防空（SEAD）",
-        "domain": "air",
-        "desc": "反辐射导弹 + 护航火力",
-        "weapons": [
-          {
-            "ref": "agm88",
-            "ammo": 4
-          },
-          {
-            "ref": "aim120d",
-            "ammo": 2
-          }
-        ]
-      },
-      {
-        "id": "ddg_asbm",
-        "name": "驱逐舰 · 反舰强化",
-        "domain": "sea",
-        "desc": "高超声速 + 亚超结合双层反舰",
-        "weapons": [
-          {
-            "ref": "yj21",
-            "ammo": 2
-          },
-          {
-            "ref": "yj18",
-            "ammo": 6
-          },
-          {
-            "ref": "hhq9b",
-            "ammo": 4
-          },
-          {
-            "ref": "hpj45_130",
-            "ammo": 2
-          }
-        ]
-      },
-      {
-        "id": "ddg_airdef",
-        "name": "驱逐舰 · 防空强化",
-        "domain": "sea",
-        "desc": "区域防空弹满载，牺牲部分反舰能力",
-        "weapons": [
-          {
-            "ref": "hhq9b",
-            "ammo": 6
-          },
-          {
-            "ref": "yj18",
-            "ammo": 3
-          },
-          {
-            "ref": "hpj45_130",
-            "ammo": 2
-          }
-        ]
-      },
-      {
-        "id": "fg_escort",
-        "name": "护卫舰 · 护航",
-        "domain": "sea",
-        "desc": "中程防空 + 反舰，编队屏卫",
-        "weapons": [
-          {
-            "ref": "hhq16",
-            "ammo": 6
-          },
-          {
-            "ref": "yj83",
-            "ammo": 4
-          }
-        ]
-      },
-      {
-        "id": "inf_at",
-        "name": "步兵 · 反装甲",
-        "domain": "land",
-        "desc": "反坦克导弹加量，牺牲压制火力",
-        "weapons": [
-          {
-            "ref": "javelin",
-            "ammo": 4
-          },
-          {
-            "ref": "mg_762",
-            "ammo": 8
-          }
-        ]
-      },
-      {
-        "id": "mech_assault",
-        "name": "装步 · 突击",
-        "domain": "land",
-        "desc": "步战车火力全开",
-        "weapons": [
-          {
-            "ref": "m242_25",
-            "ammo": 10
-          },
-          {
-            "ref": "tow2b",
-            "ammo": 4
-          }
-        ]
-      },
-      {
-        "id": "arty_barrage",
-        "name": "炮兵 · 压制",
-        "domain": "land",
-        "desc": "面杀伤弹药满载",
-        "weapons": [
-          {
-            "ref": "m777_155",
-            "ammo": 6
-          },
-          {
-            "ref": "gmmlrs",
-            "ammo": 3
-          }
-        ]
-      },
-      {
-        "id": "lrasm_strike",
-        "name": "隐身反舰突击",
-        "domain": "air",
-        "desc": "LRASM 防区外饱和攻击",
-        "weapons": [
-          {
-            "ref": "agm158c",
-            "ammo": 8
-          },
-          {
-            "ref": "aim120d",
-            "ammo": 2
-          }
-        ]
-      },
-      {
-        "id": "jassm_penetrate",
-        "name": "隐身纵深打击",
-        "domain": "air",
-        "desc": "JASSM-ER 突防打指挥所/机场",
-        "weapons": [
-          {
-            "ref": "jassm_er",
-            "ammo": 6
-          },
-          {
-            "ref": "aim120d",
-            "ammo": 2
-          }
-        ]
-      },
-      {
-        "id": "strategic",
-        "name": "战略打击",
-        "domain": "land",
-        "desc": "洲际导弹 + 反舰弹道导弹",
-        "weapons": [
-          {
-            "ref": "df41",
-            "ammo": 1
-          },
-          {
-            "ref": "df26",
-            "ammo": 2
-          }
-        ]
-      },
-      {
-        "id": "engineer",
-        "name": "工兵破障",
-        "domain": "land",
-        "desc": "机枪压制 + 火箭筒破障",
-        "weapons": [
-          {
-            "ref": "mg_762",
-            "ammo": 6
-          },
-          {
-            "ref": "pf98",
-            "ammo": 4
-          }
-        ]
-      }
-    ],
-    "packs": [
-      {
-        "id": "pla_air",
-        "name": "解放军 · 空军",
-        "units": [
-          "j20",
-          "j16",
-          "kj500"
-        ],
-        "short": "中·空"
-      },
-      {
-        "id": "pla_navy",
-        "name": "解放军 · 海军",
-        "units": [
-          "type055",
-          "type052d",
-          "type054a"
-        ],
-        "short": "中·海"
-      },
-      {
-        "id": "pla_rocket",
-        "name": "解放军 · 火箭军",
-        "units": [
-          "df26_bde",
-          "df41_bde",
-          "df17_bde"
-        ],
-        "short": "中·火"
-      },
-      {
-        "id": "us_air",
-        "name": "美军 · 空中",
-        "units": [
-          "f35",
-          "f15e",
-          "b1b",
-          "e3",
-          "b52",
-          "mq9"
-        ],
-        "short": "美·空"
-      },
-      {
-        "id": "us_sea",
-        "name": "美军 · 海上",
-        "units": [
-          "ddg_burke",
-          "cvn",
-          "ssn_va"
-        ],
-        "short": "美·海"
-      },
-      {
-        "id": "ru_air",
-        "name": "俄军 · 空中",
-        "units": [
-          "su35",
-          "su34",
-          "a50",
-          "tu22m3",
-          "mig31k"
-        ],
-        "short": "俄·空"
-      },
-      {
-        "id": "ru_sea",
-        "name": "俄军 · 海上",
-        "units": [
-          "slava",
-          "kilo"
-        ],
-        "short": "俄·海"
-      },
-      {
-        "id": "ground",
-        "name": "地面与防空",
-        "units": [
-          "m1a2",
-          "bradley",
-          "paladin",
-          "himars",
-          "patriot",
-          "thaad",
-          "eng",
-          "t90m",
-          "bmp3",
-          "msta",
-          "smerch",
-          "s400",
-          "pantsir",
-          "hq17",
-          "inf_light",
-          "inf_motor",
-          "usmc",
-          "naval_inf"
-        ],
-        "short": "地面"
-      },
-      {
-        "id": "support",
-        "name": "支援与特种",
-        "units": [
-          "ew_us",
-          "ew_ru",
-          "radar_tpy2",
-          "radar_container",
-          "iskander"
-        ],
-        "short": "支援"
-      }
+      "ref": "pl10"
+     }
     ]
+   },
+   {
+    "desc": "AIM-120D ×6 + AIM-9X ×2",
+    "domain": "air",
+    "id": "cap_west",
+    "name": "制空（美制）",
+    "weapons": [
+     {
+      "ammo": 6,
+      "ref": "aim120d"
+     },
+     {
+      "ammo": 2,
+      "ref": "aim9x"
+     }
+    ]
+   },
+   {
+    "desc": "滑翔炸弹 + 自卫空空弹",
+    "domain": "air",
+    "id": "strike_multirole",
+    "name": "多用途对地",
+    "weapons": [
+     {
+      "ammo": 4,
+      "ref": "ls6"
+     },
+     {
+      "ammo": 2,
+      "ref": "pl10"
+     },
+     {
+      "ammo": 2,
+      "ref": "pl15"
+     }
+    ]
+   },
+   {
+    "desc": "空射反舰导弹饱和攻击",
+    "domain": "air",
+    "id": "anti_ship_air",
+    "name": "航空反舰",
+    "weapons": [
+     {
+      "ammo": 4,
+      "ref": "yj83k"
+     },
+     {
+      "ammo": 2,
+      "ref": "pl10"
+     }
+    ]
+   },
+   {
+    "desc": "反辐射导弹 + 护航火力",
+    "domain": "air",
+    "id": "sead",
+    "name": "压制防空（SEAD）",
+    "weapons": [
+     {
+      "ammo": 4,
+      "ref": "agm88"
+     },
+     {
+      "ammo": 2,
+      "ref": "aim120d"
+     }
+    ]
+   },
+   {
+    "desc": "高超声速 + 亚超结合双层反舰",
+    "domain": "sea",
+    "id": "ddg_asbm",
+    "name": "驱逐舰 · 反舰强化",
+    "weapons": [
+     {
+      "ammo": 2,
+      "ref": "yj21"
+     },
+     {
+      "ammo": 6,
+      "ref": "yj18"
+     },
+     {
+      "ammo": 4,
+      "ref": "hhq9b"
+     },
+     {
+      "ammo": 2,
+      "ref": "hpj45_130"
+     }
+    ]
+   },
+   {
+    "desc": "区域防空弹满载，牺牲部分反舰能力",
+    "domain": "sea",
+    "id": "ddg_airdef",
+    "name": "驱逐舰 · 防空强化",
+    "weapons": [
+     {
+      "ammo": 6,
+      "ref": "hhq9b"
+     },
+     {
+      "ammo": 3,
+      "ref": "yj18"
+     },
+     {
+      "ammo": 2,
+      "ref": "hpj45_130"
+     }
+    ]
+   },
+   {
+    "desc": "中程防空 + 反舰，编队屏卫",
+    "domain": "sea",
+    "id": "fg_escort",
+    "name": "护卫舰 · 护航",
+    "weapons": [
+     {
+      "ammo": 6,
+      "ref": "hhq16"
+     },
+     {
+      "ammo": 4,
+      "ref": "yj83"
+     }
+    ]
+   },
+   {
+    "desc": "反坦克导弹加量，牺牲压制火力",
+    "domain": "land",
+    "id": "inf_at",
+    "name": "步兵 · 反装甲",
+    "weapons": [
+     {
+      "ammo": 4,
+      "ref": "javelin"
+     },
+     {
+      "ammo": 8,
+      "ref": "mg_762"
+     }
+    ]
+   },
+   {
+    "desc": "步战车火力全开",
+    "domain": "land",
+    "id": "mech_assault",
+    "name": "装步 · 突击",
+    "weapons": [
+     {
+      "ammo": 10,
+      "ref": "m242_25"
+     },
+     {
+      "ammo": 4,
+      "ref": "tow2b"
+     }
+    ]
+   },
+   {
+    "desc": "面杀伤弹药满载",
+    "domain": "land",
+    "id": "arty_barrage",
+    "name": "炮兵 · 压制",
+    "weapons": [
+     {
+      "ammo": 6,
+      "ref": "m777_155"
+     },
+     {
+      "ammo": 3,
+      "ref": "gmmlrs"
+     }
+    ]
+   },
+   {
+    "desc": "LRASM 防区外饱和攻击",
+    "domain": "air",
+    "id": "lrasm_strike",
+    "name": "隐身反舰突击",
+    "weapons": [
+     {
+      "ammo": 8,
+      "ref": "agm158c"
+     },
+     {
+      "ammo": 2,
+      "ref": "aim120d"
+     }
+    ]
+   },
+   {
+    "desc": "JASSM-ER 突防打指挥所/机场",
+    "domain": "air",
+    "id": "jassm_penetrate",
+    "name": "隐身纵深打击",
+    "weapons": [
+     {
+      "ammo": 6,
+      "ref": "jassm_er"
+     },
+     {
+      "ammo": 2,
+      "ref": "aim120d"
+     }
+    ]
+   },
+   {
+    "desc": "洲际导弹 + 反舰弹道导弹",
+    "domain": "land",
+    "id": "strategic",
+    "name": "战略打击",
+    "weapons": [
+     {
+      "ammo": 1,
+      "ref": "df41"
+     },
+     {
+      "ammo": 2,
+      "ref": "df26"
+     }
+    ]
+   },
+   {
+    "desc": "机枪压制 + 火箭筒破障",
+    "domain": "land",
+    "id": "engineer",
+    "name": "工兵破障",
+    "weapons": [
+     {
+      "ammo": 6,
+      "ref": "mg_762"
+     },
+     {
+      "ammo": 4,
+      "ref": "pf98"
+     }
+    ]
+   }
+  ],
+  "packs": [
+   {
+    "id": "pla_air",
+    "name": "解放军 · 空军",
+    "short": "中·空",
+    "units": [
+     "j20",
+     "j16",
+     "kj500"
+    ]
+   },
+   {
+    "id": "pla_navy",
+    "name": "解放军 · 海军",
+    "short": "中·海",
+    "units": [
+     "type055",
+     "type052d",
+     "type054a"
+    ]
+   },
+   {
+    "id": "pla_rocket",
+    "name": "解放军 · 火箭军",
+    "short": "中·火",
+    "units": [
+     "df26_bde",
+     "df41_bde",
+     "df17_bde"
+    ]
+   },
+   {
+    "id": "us_air",
+    "name": "美军 · 空中",
+    "short": "美·空",
+    "units": [
+     "f35",
+     "f15e",
+     "b1b",
+     "e3",
+     "b52",
+     "mq9"
+    ]
+   },
+   {
+    "id": "us_sea",
+    "name": "美军 · 海上",
+    "short": "美·海",
+    "units": [
+     "ddg_burke",
+     "cvn",
+     "ssn_va"
+    ]
+   },
+   {
+    "id": "ru_air",
+    "name": "俄军 · 空中",
+    "short": "俄·空",
+    "units": [
+     "su35",
+     "su34",
+     "a50",
+     "tu22m3",
+     "mig31k"
+    ]
+   },
+   {
+    "id": "ru_sea",
+    "name": "俄军 · 海上",
+    "short": "俄·海",
+    "units": [
+     "slava",
+     "kilo"
+    ]
+   },
+   {
+    "id": "ground",
+    "name": "地面与防空",
+    "short": "地面",
+    "units": [
+     "m1a2",
+     "bradley",
+     "paladin",
+     "himars",
+     "patriot",
+     "thaad",
+     "eng",
+     "t90m",
+     "bmp3",
+     "msta",
+     "smerch",
+     "s400",
+     "pantsir",
+     "hq17",
+     "inf_light",
+     "inf_motor",
+     "usmc",
+     "naval_inf"
+    ]
+   },
+   {
+    "id": "support",
+    "name": "支援与特种",
+    "short": "支援",
+    "units": [
+     "ew_us",
+     "ew_ru",
+     "radar_tpy2",
+     "radar_container",
+     "iskander"
+    ]
+   }
+  ]
+ },
+ "sensors": [
+  {
+   "id": "ir_thermal",
+   "kind": "ir",
+   "note": "车长/炮长热像仪",
+   "range": 2.5,
+   "strength": 0.6
+  },
+  {
+   "id": "ir_pod",
+   "kind": "ir",
+   "note": "机载光电吊舱",
+   "range": 3.2,
+   "strength": 0.7
+  },
+  {
+   "id": "optical_uav",
+   "kind": "optical",
+   "note": "无人机光电侦察",
+   "range": 5.0,
+   "strength": 0.8
+  },
+  {
+   "counter_stealth": 0.1,
+   "id": "radar_apg81",
+   "kind": "radar",
+   "note": "AN/APG-81 AESA",
+   "range": 8.0,
+   "strength": 1.15
+  },
+  {
+   "id": "radar_apg70",
+   "kind": "radar",
+   "note": "AN/APG-70",
+   "range": 7.0,
+   "strength": 1.0
+  },
+  {
+   "counter_stealth": 0.15,
+   "id": "radar_patriot",
+   "kind": "radar",
+   "note": "AN/MPQ-65",
+   "range": 10.0,
+   "strength": 1.2
+  },
+  {
+   "id": "radar_sentinel",
+   "kind": "radar",
+   "note": "AN/MPQ-64",
+   "range": 5.0,
+   "strength": 0.9
+  },
+  {
+   "counter_stealth": 0.25,
+   "id": "radar_tpy2",
+   "kind": "radar",
+   "note": "AN/TPY-2 反导预警",
+   "range": 16.0,
+   "strength": 1.35
+  },
+  {
+   "counter_stealth": 0.12,
+   "id": "radar_aegis",
+   "kind": "radar",
+   "note": "SPY-1D 相控阵",
+   "range": 12.0,
+   "strength": 1.2
+  },
+  {
+   "counter_stealth": 0.22,
+   "id": "radar_e3",
+   "kind": "radar",
+   "note": "AN/APY-2 预警雷达",
+   "range": 22.0,
+   "strength": 1.4
+  },
+  {
+   "counter_stealth": 0.18,
+   "id": "radar_s400",
+   "kind": "radar",
+   "note": "91N6E 大鸟",
+   "range": 16.0,
+   "strength": 1.3
+  },
+  {
+   "id": "radar_pantsir",
+   "kind": "radar",
+   "note": "1RS2-1E",
+   "range": 4.0,
+   "strength": 0.85
+  },
+  {
+   "counter_stealth": 0.15,
+   "id": "radar_irbis",
+   "kind": "radar",
+   "note": "N035 雪豹-E",
+   "range": 12.0,
+   "strength": 1.25
+  },
+  {
+   "counter_stealth": 0.3,
+   "id": "radar_a50",
+   "kind": "radar",
+   "note": "Shmel-M",
+   "range": 26.0,
+   "strength": 1.45
+  },
+  {
+   "counter_stealth": 0.12,
+   "id": "radar_top_pair",
+   "kind": "radar",
+   "note": "顶板雷达",
+   "range": 11.0,
+   "strength": 1.1
+  },
+  {
+   "counter_stealth": 0.65,
+   "id": "radar_container",
+   "kind": "radar",
+   "note": "集装箱超视距雷达",
+   "range": 22.0,
+   "strength": 1.35
+  },
+  {
+   "id": "esm_std",
+   "kind": "esm",
+   "note": "机载/舰载电子支援",
+   "range": 7.0,
+   "strength": 0.9
+  },
+  {
+   "id": "esm_adv",
+   "kind": "esm",
+   "note": "战略电子侦察",
+   "range": 11.0,
+   "strength": 1.05
+  },
+  {
+   "id": "sonar_hull",
+   "kind": "sonar",
+   "note": "舰壳声呐",
+   "range": 5.0,
+   "strength": 0.9
+  },
+  {
+   "id": "sonar_sub",
+   "kind": "sonar",
+   "note": "拖曳/艇载声呐",
+   "range": 7.0,
+   "strength": 1.05
+  },
+  {
+   "counter_stealth": 0.12,
+   "id": "radar_klj7a",
+   "kind": "radar",
+   "note": "KLJ-7A 有源相控阵（歼-20 火控雷达）",
+   "range": 9.0,
+   "strength": 1.18
+  },
+  {
+   "counter_stealth": 0.33,
+   "id": "radar_kj500",
+   "kind": "radar",
+   "note": "KJ-500 数字阵列预警雷达",
+   "range": 24.0,
+   "strength": 1.45
+  },
+  {
+   "counter_stealth": 0.2,
+   "id": "radar_346b",
+   "kind": "radar",
+   "note": "346B 海之星有源相控阵（055/052D）",
+   "range": 15.0,
+   "strength": 1.28
+  },
+  {
+   "counter_stealth": 0.1,
+   "id": "radar_381",
+   "kind": "radar",
+   "note": "381 三坐标对空搜索雷达（054A）",
+   "range": 10.0,
+   "strength": 1.05
+  },
+  {
+   "counter_stealth": 0.6,
+   "id": "radar_vhf",
+   "kind": "radar",
+   "note": "VHF 米波反隐身雷达：波长长，隐身外形失效",
+   "range": 18.0,
+   "strength": 1.25
+  },
+  {
+   "counter_stealth": 0.05,
+   "id": "ir_irst",
+   "kind": "ir",
+   "note": "机载红外搜索跟踪（IRST）：被动探测，不受雷达干扰",
+   "range": 6.5,
+   "strength": 1.15
+  },
+  {
+   "id": "esm_elint",
+   "kind": "esm",
+   "note": "战略电子情报侦察",
+   "range": 15.0,
+   "strength": 1.2
+  },
+  {
+   "id": "sonar_towed",
+   "kind": "sonar",
+   "note": "拖曳线列阵声呐",
+   "range": 9.0,
+   "strength": 1.1
   }
+ ],
+ "units": [
+  {
+   "armor": 0.42,
+   "can_capture": true,
+   "class": "mbt",
+   "cost": 340,
+   "domain": "land",
+   "echelon": "platoon",
+   "evasion": 0.12,
+   "hp": 130,
+   "id": "m1a2",
+   "mp": 3.2,
+   "name": "M1A2 SEPv3 坦克连",
+   "notes": "贫铀复合装甲 + 猎歼式火控，正面交战能力突出",
+   "sensors": [
+    "ir_thermal"
+   ],
+   "short": "M1A2",
+   "stealth": 0.06,
+   "weapons": [
+    {
+     "ammo": 8,
+     "ref": "m256_120"
+    },
+    {
+     "ammo": 2,
+     "ref": "tow2b"
+    }
+   ]
+  },
+  {
+   "armor": 0.22,
+   "can_capture": true,
+   "class": "ifv",
+   "cost": 220,
+   "domain": "land",
+   "echelon": "platoon",
+   "evasion": 0.15,
+   "hp": 95,
+   "id": "bradley",
+   "mp": 3.6,
+   "name": "M2A3 布雷德利步战车连",
+   "notes": "机械化步兵输送与反装甲支援",
+   "sensors": [
+    "ir_thermal"
+   ],
+   "short": "M2A3",
+   "stealth": 0.05,
+   "weapons": [
+    {
+     "ammo": 10,
+     "ref": "m242_25"
+    },
+    {
+     "ammo": 4,
+     "ref": "tow2b"
+    }
+   ]
+  },
+  {
+   "amphibious": true,
+   "armor": 0.12,
+   "can_capture": true,
+   "class": "infantry",
+   "cost": 280,
+   "datalink": false,
+   "domain": "land",
+   "echelon": "platoon",
+   "entrench_bonus": 0.18,
+   "evasion": 0.18,
+   "hp": 85,
+   "id": "usmc",
+   "mp": 3.0,
+   "name": "海军陆战队远征分队",
+   "notes": "两栖投送能力：可越过海峡夺取岛屿要点，涉水航渡代价较高",
+   "sensors": [
+    "ir_thermal"
+   ],
+   "short": "USMC",
+   "stealth": 0.06,
+   "weapons": [
+    {
+     "ammo": 8,
+     "ref": "m242_25"
+    },
+    {
+     "ammo": 2,
+     "ref": "tow2b"
+    }
+   ]
+  },
+  {
+   "armor": 0.12,
+   "class": "arty",
+   "cost": 260,
+   "domain": "land",
+   "echelon": "platoon",
+   "hp": 85,
+   "id": "paladin",
+   "mp": 2.6,
+   "name": "M109A7 帕拉丁自行火炮连",
+   "notes": "营属间瞄火力，对识别级目标实施压制",
+   "sensors": [
+    "ir_thermal"
+   ],
+   "short": "M109",
+   "stealth": 0.03,
+   "weapons": [
+    {
+     "ammo": 5,
+     "ref": "m777_155"
+    }
+   ]
+  },
+  {
+   "armor": 0.1,
+   "can_capture": true,
+   "class": "mlrs",
+   "cost": 300,
+   "domain": "land",
+   "echelon": "platoon",
+   "evasion": 0.2,
+   "hp": 80,
+   "id": "himars",
+   "mp": 3.2,
+   "name": "M142 海马斯火箭炮连",
+   "notes": "高机动、快打快撤；PrSM 可打击 500 km 级纵深目标",
+   "sensors": [
+    "ir_thermal"
+   ],
+   "short": "HIMARS",
+   "stealth": 0.06,
+   "weapons": [
+    {
+     "ammo": 6,
+     "ref": "gmmlrs"
+    },
+    {
+     "ammo": 2,
+     "ref": "prsm"
+    }
+   ]
+  },
+  {
+   "armor": 0.1,
+   "class": "sam",
+   "cost": 420,
+   "domain": "land",
+   "echelon": "platoon",
+   "hp": 90,
+   "id": "patriot",
+   "intercept_pk": 0.62,
+   "interceptors": 5,
+   "mp": 1.6,
+   "name": "爱国者 PAC-3 防空连",
+   "notes": "区域防空 + 末段反导，是敌方弹道导弹的首要目标",
+   "sensors": [
+    "radar_patriot"
+   ],
+   "short": "PAC3",
+   "weapons": [
+    {
+     "ammo": 12,
+     "ref": "pac3"
+    }
+   ]
+  },
+  {
+   "armor": 0.06,
+   "class": "sam",
+   "cost": 260,
+   "domain": "land",
+   "echelon": "platoon",
+   "hp": 75,
+   "id": "nasams",
+   "intercept_pk": 0.5,
+   "interceptors": 3,
+   "mp": 2.6,
+   "name": "NASAMS 防空连",
+   "notes": "中近程要地防空",
+   "sensors": [
+    "radar_sentinel"
+   ],
+   "short": "NSM",
+   "weapons": [
+    {
+     "ammo": 10,
+     "ref": "amraam_nsams"
+    }
+   ]
+  },
+  {
+   "armor": 0.05,
+   "class": "ew",
+   "command_radius": 5.0,
+   "command_range": 6.0,
+   "cost": 240,
+   "decoy_charges": 2,
+   "domain": "land",
+   "echelon": "company",
+   "hp": 70,
+   "id": "ew_us",
+   "jam_band_weights": {
+    "comm": 0.85,
+    "radar": 1.0
+   },
+   "jam_bands": [
+    "radar",
+    "comm"
+   ],
+   "jam_radius": 4.5,
+   "jam_strength": 0.55,
+   "mp": 3.0,
+   "name": "陆军电子战分队",
+   "notes": "通信/雷达双频段干扰：压制敌方雷达探测并切断协同交战数据链",
+   "sensors": [
+    "esm_std"
+   ],
+   "short": "EW",
+   "stealth": 0.1,
+   "weapons": []
+  },
+  {
+   "armor": 0.0,
+   "class": "radar",
+   "command_radius": 5.0,
+   "command_range": 6.0,
+   "cost": 380,
+   "domain": "infra",
+   "echelon": "company",
+   "hp": 60,
+   "id": "radar_tpy2",
+   "is_radar_emitter": true,
+   "mp": 0.0,
+   "name": "AN/TPY-2 远程警戒雷达",
+   "notes": "全战区空情与弹道预警；开机即成为反辐射导弹的靶子",
+   "sensors": [
+    "radar_tpy2",
+    "esm_adv"
+   ],
+   "short": "TPY2",
+   "weapons": []
+  },
+  {
+   "armor": 0.0,
+   "class": "fighter",
+   "cost": 620,
+   "domain": "air",
+   "echelon": "platoon",
+   "evasion": 0.45,
+   "hp": 90,
+   "id": "f35",
+   "max_altitude": "med",
+   "mp": 9.0,
+   "name": "F-35A 隐身战斗机编队",
+   "notes": "低可探测性 + 传感器融合，可先敌发现、先敌发射",
+   "sensors": [
+    "radar_apg81",
+    "esm_adv"
+   ],
+   "short": "F35",
+   "sortie_shots": 2,
+   "stealth": 0.7,
+   "weapons": [
+    {
+     "ammo": 4,
+     "ref": "aim120d"
+    },
+    {
+     "ammo": 2,
+     "ref": "jdam"
+    },
+    {
+     "ammo": 2,
+     "ref": "agm88"
+    }
+   ]
+  },
+  {
+   "armor": 0.0,
+   "class": "fighter",
+   "cost": 480,
+   "domain": "air",
+   "echelon": "platoon",
+   "evasion": 0.42,
+   "hp": 95,
+   "id": "f15e",
+   "max_altitude": "med",
+   "mp": 8.0,
+   "name": "F-15E 打击鹰编队",
+   "notes": "重载对地打击平台",
+   "sensors": [
+    "radar_apg70",
+    "esm_std"
+   ],
+   "short": "F15E",
+   "sortie_shots": 3,
+   "stealth": 0.15,
+   "weapons": [
+    {
+     "ammo": 3,
+     "ref": "aim120d"
+    },
+    {
+     "ammo": 4,
+     "ref": "jdam"
+    },
+    {
+     "ammo": 2,
+     "ref": "jassm"
+    }
+   ]
+  },
+  {
+   "armor": 0.0,
+   "class": "uav",
+   "cost": 220,
+   "domain": "air",
+   "echelon": "platoon",
+   "evasion": 0.08,
+   "hp": 45,
+   "id": "mq9",
+   "max_altitude": "low",
+   "mp": 6.0,
+   "name": "MQ-9 察打一体无人机",
+   "notes": "察打一体无人机；挂载鱼叉后具备反舰能力",
+   "sensors": [
+    "optical_uav",
+    "esm_std"
+   ],
+   "short": "MQ9",
+   "sortie_shots": 2,
+   "stealth": 0.22,
+   "weapons": [
+    {
+     "ammo": 4,
+     "ref": "hellfire"
+    },
+    {
+     "ammo": 2,
+     "ref": "harpoon"
+    }
+   ]
+  },
+  {
+   "armor": 0.0,
+   "class": "aew",
+   "cost": 700,
+   "domain": "air",
+   "echelon": "platoon",
+   "evasion": 0.0,
+   "hp": 80,
+   "id": "e3",
+   "max_altitude": "high",
+   "mp": 6.0,
+   "name": "E-3G 预警机",
+   "notes": "空中指挥所：为全战区提供探测与制导支援，高价值目标",
+   "one_shot_kill": false,
+   "sensors": [
+    "radar_e3",
+    "esm_adv"
+   ],
+   "short": "AWACS",
+   "sortie_shots": 1,
+   "stealth": 0.0,
+   "weapons": []
+  },
+  {
+   "armor": 0.0,
+   "class": "bomber",
+   "cost": 640,
+   "domain": "air",
+   "echelon": "platoon",
+   "evasion": 0.05,
+   "hp": 140,
+   "id": "b52",
+   "max_altitude": "high",
+   "mp": 6.0,
+   "name": "B-52H 战略轰炸机",
+   "notes": "防区外弹药投射平台，严禁进入敌方防空包线",
+   "one_shot_kill": false,
+   "sensors": [
+    "esm_std"
+   ],
+   "short": "B52",
+   "sortie_shots": 2,
+   "stealth": 0.05,
+   "weapons": [
+    {
+     "ammo": 8,
+     "ref": "jassm"
+    }
+   ]
+  },
+  {
+   "armor": 0.25,
+   "can_capture": true,
+   "class": "destroyer",
+   "cost": 720,
+   "decoy_charges": 1,
+   "domain": "sea",
+   "echelon": "platoon",
+   "evasion": 0.18,
+   "hp": 200,
+   "id": "ddg_burke",
+   "intercept_pk": 0.56,
+   "interceptors": 8,
+   "mp": 5.0,
+   "name": "阿利·伯克级驱逐舰",
+   "notes": "宙斯盾舰：区域防空 + 对陆纵深打击",
+   "sensors": [
+    "radar_aegis",
+    "sonar_hull",
+    "esm_std"
+   ],
+   "short": "DDG",
+   "stealth": 0.2,
+   "weapons": [
+    {
+     "ammo": 16,
+     "ref": "sm6"
+    },
+    {
+     "ammo": 6,
+     "ref": "tomahawk"
+    },
+    {
+     "ammo": 4,
+     "ref": "mk45_127"
+    },
+    {
+     "ammo": 2,
+     "ref": "sm3_iia"
+    },
+    {
+     "ammo": 10,
+     "ref": "ciws_phalanx"
+    }
+   ]
+  },
+  {
+   "armor": 0.28,
+   "class": "carrier",
+   "cost": 900,
+   "decoy_charges": 1,
+   "domain": "sea",
+   "echelon": "platoon",
+   "evasion": 0.1,
+   "hp": 260,
+   "id": "cvn",
+   "intercept_pk": 0.46,
+   "interceptors": 6,
+   "mp": 4.5,
+   "name": "核动力航母打击群",
+   "notes": "力量投送核心；一旦被反舰导弹命中即丧失作战能力",
+   "sensors": [
+    "radar_aegis",
+    "sonar_hull",
+    "esm_std"
+   ],
+   "short": "CVN",
+   "stealth": 0.05,
+   "weapons": [
+    {
+     "ammo": 5,
+     "ref": "carrier_airwing"
+    },
+    {
+     "ammo": 12,
+     "ref": "ciws_phalanx"
+    }
+   ]
+  },
+  {
+   "armor": 0.15,
+   "class": "sub",
+   "cost": 700,
+   "decoy_charges": 1,
+   "domain": "sub",
+   "echelon": "platoon",
+   "evasion": 0.3,
+   "hp": 120,
+   "id": "ssn_va",
+   "mp": 4.2,
+   "name": "弗吉尼亚级攻击核潜艇",
+   "notes": "隐蔽突防，可对陆纵深发射巡航导弹",
+   "sensors": [
+    "sonar_sub",
+    "esm_std"
+   ],
+   "short": "SSN",
+   "stealth": 0.72,
+   "weapons": [
+    {
+     "ammo": 4,
+     "ref": "mk48"
+    },
+    {
+     "ammo": 6,
+     "ref": "tomahawk"
+    }
+   ]
+  },
+  {
+   "armor": 0.45,
+   "can_capture": true,
+   "class": "mbt",
+   "cost": 330,
+   "datalink": false,
+   "domain": "land",
+   "echelon": "platoon",
+   "evasion": 0.1,
+   "hp": 125,
+   "id": "t90m",
+   "mp": 3.2,
+   "name": "T-90M 突破坦克连",
+   "notes": "化石反应装甲 + 主动防护系统",
+   "sensors": [
+    "ir_thermal"
+   ],
+   "short": "T90M",
+   "stealth": 0.05,
+   "weapons": [
+    {
+     "ammo": 8,
+     "ref": "2a46_125"
+    },
+    {
+     "ammo": 2,
+     "ref": "9m119"
+    }
+   ]
+  },
+  {
+   "armor": 0.18,
+   "can_capture": true,
+   "class": "ifv",
+   "cost": 200,
+   "datalink": false,
+   "domain": "land",
+   "echelon": "platoon",
+   "evasion": 0.16,
+   "hp": 88,
+   "id": "bmp3",
+   "mp": 3.8,
+   "name": "BMP-3 步战车连",
+   "sensors": [
+    "ir_thermal"
+   ],
+   "short": "BMP3",
+   "stealth": 0.04,
+   "weapons": [
+    {
+     "ammo": 10,
+     "ref": "2a42_30"
+    },
+    {
+     "ammo": 3,
+     "ref": "9m117"
+    }
+   ]
+  },
+  {
+   "amphibious": true,
+   "armor": 0.1,
+   "can_capture": true,
+   "class": "infantry",
+   "cost": 260,
+   "datalink": false,
+   "domain": "land",
+   "echelon": "platoon",
+   "entrench_bonus": 0.18,
+   "evasion": 0.18,
+   "hp": 82,
+   "id": "naval_inf",
+   "mp": 3.0,
+   "name": "海军步兵连",
+   "notes": "两栖投送能力：可越过海峡夺取岛屿要点，涉水航渡代价较高",
+   "sensors": [
+    "ir_thermal"
+   ],
+   "short": "NVINF",
+   "stealth": 0.04,
+   "weapons": [
+    {
+     "ammo": 8,
+     "ref": "2a42_30"
+    },
+    {
+     "ammo": 2,
+     "ref": "9m117"
+    }
+   ]
+  },
+  {
+   "armor": 0.1,
+   "class": "arty",
+   "cost": 240,
+   "datalink": false,
+   "domain": "land",
+   "echelon": "platoon",
+   "hp": 82,
+   "id": "msta",
+   "mp": 2.6,
+   "name": "2S19M2 姆斯塔自行火炮连",
+   "sensors": [
+    "ir_thermal"
+   ],
+   "short": "2S19",
+   "stealth": 0.03,
+   "weapons": [
+    {
+     "ammo": 5,
+     "ref": "2s19_152"
+    }
+   ]
+  },
+  {
+   "armor": 0.06,
+   "class": "mlrs",
+   "cost": 250,
+   "datalink": false,
+   "domain": "land",
+   "echelon": "platoon",
+   "hp": 78,
+   "id": "smerch",
+   "mp": 2.9,
+   "name": "BM-30 龙卷风火箭炮连",
+   "notes": "面杀伤火力，对集结部队威胁极大",
+   "sensors": [
+    "ir_thermal"
+   ],
+   "short": "BM30",
+   "stealth": 0.04,
+   "weapons": [
+    {
+     "ammo": 4,
+     "ref": "9m55_smerch"
+    }
+   ]
+  },
+  {
+   "armor": 0.1,
+   "class": "sam",
+   "cost": 480,
+   "domain": "land",
+   "echelon": "platoon",
+   "hp": 100,
+   "id": "s400",
+   "intercept_pk": 0.62,
+   "interceptors": 6,
+   "mp": 1.8,
+   "name": "S-400 防空营",
+   "notes": "400 km 级区域拒止核心，迫使敌方航空兵远离",
+   "sensors": [
+    "radar_s400"
+   ],
+   "short": "S400",
+   "weapons": [
+    {
+     "ammo": 8,
+     "ref": "40n6"
+    },
+    {
+     "ammo": 8,
+     "ref": "48n6dm"
+    },
+    {
+     "ammo": 6,
+     "ref": "prs1m"
+    }
+   ]
+  },
+  {
+   "armor": 0.08,
+   "class": "sam",
+   "cost": 180,
+   "datalink": false,
+   "domain": "land",
+   "echelon": "platoon",
+   "hp": 65,
+   "id": "pantsir",
+   "intercept_pk": 0.38,
+   "interceptors": 4,
+   "mp": 3.0,
+   "name": "铠甲-S1 弹炮结合防空",
+   "notes": "要地末端防御，专打巡航导弹与无人机",
+   "sensors": [
+    "radar_pantsir",
+    "ir_pod"
+   ],
+   "short": "PANTSIR",
+   "weapons": [
+    {
+     "ammo": 8,
+     "ref": "57e6"
+    },
+    {
+     "ammo": 6,
+     "ref": "ciws_ak630"
+    }
+   ]
+  },
+  {
+   "armor": 0.05,
+   "class": "ew",
+   "command_radius": 5.0,
+   "command_range": 6.0,
+   "cost": 300,
+   "decoy_charges": 2,
+   "domain": "land",
+   "echelon": "company",
+   "hp": 80,
+   "id": "ew_ru",
+   "jam_band_weights": {
+    "comm": 0.8,
+    "nav": 0.75,
+    "radar": 1.0
+   },
+   "jam_bands": [
+    "radar",
+    "comm",
+    "nav"
+   ],
+   "jam_radius": 5.5,
+   "jam_strength": 0.65,
+   "mp": 3.0,
+   "name": "克拉苏哈-4 电子战系统",
+   "notes": "宽带干扰系统：雷达/通信/导航三频段全覆盖，可针对不同目标切换重点",
+   "sensors": [
+    "esm_adv"
+   ],
+   "short": "EW",
+   "stealth": 0.08,
+   "weapons": []
+  },
+  {
+   "armor": 0.0,
+   "class": "radar",
+   "command_radius": 5.0,
+   "command_range": 6.0,
+   "cost": 360,
+   "domain": "infra",
+   "echelon": "company",
+   "hp": 65,
+   "id": "radar_container",
+   "is_radar_emitter": true,
+   "mp": 0.0,
+   "name": "集装箱超视距雷达",
+   "notes": "超视距天波雷达，可发现数百公里外的空中与海面目标",
+   "sensors": [
+    "radar_container",
+    "esm_adv"
+   ],
+   "short": "BOX",
+   "weapons": []
+  },
+  {
+   "armor": 0.0,
+   "class": "fighter",
+   "cost": 520,
+   "domain": "air",
+   "echelon": "platoon",
+   "evasion": 0.45,
+   "hp": 95,
+   "id": "su35",
+   "max_altitude": "med",
+   "mp": 9.0,
+   "name": "Su-35S 战斗机编队",
+   "notes": "超机动性 + 超远程空空导弹，专猎预警机",
+   "sensors": [
+    "radar_irbis",
+    "esm_std"
+   ],
+   "short": "SU35",
+   "sortie_shots": 3,
+   "stealth": 0.1,
+   "weapons": [
+    {
+     "ammo": 4,
+     "ref": "r77_1"
+    },
+    {
+     "ammo": 2,
+     "ref": "r37m"
+    },
+    {
+     "ammo": 2,
+     "ref": "kh31p"
+    }
+   ]
+  },
+  {
+   "armor": 0.0,
+   "class": "fighter",
+   "cost": 450,
+   "domain": "air",
+   "echelon": "platoon",
+   "evasion": 0.38,
+   "hp": 105,
+   "id": "su34",
+   "max_altitude": "med",
+   "mp": 8.0,
+   "name": "Su-34 战斗轰炸机编队",
+   "sensors": [
+    "radar_irbis",
+    "esm_std"
+   ],
+   "short": "SU34",
+   "sortie_shots": 3,
+   "stealth": 0.08,
+   "weapons": [
+    {
+     "ammo": 4,
+     "ref": "fab500"
+    },
+    {
+     "ammo": 2,
+     "ref": "kh31p"
+    },
+    {
+     "ammo": 2,
+     "ref": "r77_1"
+    }
+   ]
+  },
+  {
+   "armor": 0.0,
+   "class": "aew",
+   "cost": 680,
+   "domain": "air",
+   "echelon": "platoon",
+   "evasion": 0.0,
+   "hp": 85,
+   "id": "a50",
+   "max_altitude": "high",
+   "mp": 6.0,
+   "name": "A-50U 预警机",
+   "notes": "空中雷达与指挥节点",
+   "one_shot_kill": false,
+   "sensors": [
+    "radar_a50",
+    "esm_adv"
+   ],
+   "short": "A50",
+   "sortie_shots": 1,
+   "stealth": 0.0,
+   "weapons": []
+  },
+  {
+   "armor": 0.0,
+   "class": "bomber",
+   "cost": 600,
+   "domain": "air",
+   "echelon": "platoon",
+   "evasion": 0.08,
+   "hp": 130,
+   "id": "tu22m3",
+   "max_altitude": "high",
+   "mp": 7.0,
+   "name": "Tu-22M3 逆火轰炸机",
+   "one_shot_kill": false,
+   "sensors": [
+    "esm_std"
+   ],
+   "short": "TU22",
+   "sortie_shots": 2,
+   "stealth": 0.03,
+   "weapons": [
+    {
+     "ammo": 4,
+     "ref": "kh101"
+    }
+   ]
+  },
+  {
+   "armor": 0.05,
+   "class": "mlrs",
+   "cost": 460,
+   "datalink": false,
+   "domain": "land",
+   "echelon": "platoon",
+   "evasion": 0.3,
+   "hp": 75,
+   "id": "iskander",
+   "mp": 4.0,
+   "name": "伊斯坎德尔-M 导弹旅",
+   "notes": "机动发射车，打击纵深指挥所与机场；发射即需转移",
+   "sensors": [
+    "esm_std"
+   ],
+   "short": "ISK",
+   "stealth": 0.1,
+   "weapons": [
+    {
+     "ammo": 2,
+     "ref": "9m723"
+    },
+    {
+     "ammo": 2,
+     "ref": "9m729"
+    }
+   ]
+  },
+  {
+   "armor": 0.0,
+   "class": "fighter",
+   "cost": 560,
+   "domain": "air",
+   "echelon": "platoon",
+   "evasion": 0.35,
+   "hp": 100,
+   "id": "mig31k",
+   "max_altitude": "high",
+   "mp": 9.5,
+   "name": "MiG-31K 匕首载机",
+   "notes": "高空高速发射平台，投放后立即脱离",
+   "sensors": [
+    "radar_irbis",
+    "esm_std"
+   ],
+   "short": "MIG31",
+   "sortie_shots": 1,
+   "stealth": 0.06,
+   "weapons": [
+    {
+     "ammo": 1,
+     "ref": "kh47m2"
+    }
+   ]
+  },
+  {
+   "armor": 0.22,
+   "can_capture": true,
+   "class": "destroyer",
+   "cost": 660,
+   "decoy_charges": 1,
+   "domain": "sea",
+   "echelon": "platoon",
+   "evasion": 0.12,
+   "hp": 190,
+   "id": "slava",
+   "intercept_pk": 0.48,
+   "interceptors": 4,
+   "mp": 4.4,
+   "name": "光荣级导弹巡洋舰",
+   "notes": "重型反舰火力平台，P-800 饱和攻击是航母的主要威胁",
+   "sensors": [
+    "radar_top_pair",
+    "sonar_hull",
+    "esm_std"
+   ],
+   "short": "CG",
+   "stealth": 0.08,
+   "weapons": [
+    {
+     "ammo": 6,
+     "ref": "p800"
+    },
+    {
+     "ammo": 8,
+     "ref": "48n6dm"
+    },
+    {
+     "ammo": 8,
+     "ref": "ciws_ak630"
+    }
+   ]
+  },
+  {
+   "armor": 0.1,
+   "class": "sub",
+   "cost": 460,
+   "datalink": false,
+   "decoy_charges": 1,
+   "domain": "sub",
+   "echelon": "platoon",
+   "evasion": 0.22,
+   "hp": 85,
+   "id": "kilo",
+   "mp": 3.8,
+   "name": "基洛级常规潜艇",
+   "notes": "静音性能优异，适合近岸伏击",
+   "sensors": [
+    "sonar_sub",
+    "esm_std"
+   ],
+   "short": "SSK",
+   "stealth": 0.62,
+   "weapons": [
+    {
+     "ammo": 4,
+     "ref": "ugst"
+    },
+    {
+     "ammo": 3,
+     "ref": "kalibr"
+    },
+    {
+     "ammo": 4,
+     "ref": "ciws_ak630"
+    }
+   ]
+  },
+  {
+   "armor": 0.0,
+   "class": "satellite",
+   "cost": 500,
+   "domain": "space",
+   "echelon": "platoon",
+   "evasion": 0.55,
+   "hp": 30,
+   "id": "sat_blue",
+   "mp": 0.0,
+   "name": "蓝方侦察卫星",
+   "notes": "每 3 回合过顶一次，全图揭示敌方目标（识别级）",
+   "sensors": [],
+   "short": "SAT",
+   "stealth": 0.0,
+   "weapons": []
+  },
+  {
+   "armor": 0.0,
+   "class": "satellite",
+   "cost": 500,
+   "domain": "space",
+   "echelon": "platoon",
+   "evasion": 0.55,
+   "hp": 30,
+   "id": "sat_red",
+   "mp": 0.0,
+   "name": "红方侦察卫星",
+   "notes": "每 3 回合过顶一次，全图揭示敌方目标（识别级）",
+   "sensors": [],
+   "short": "SAT",
+   "stealth": 0.0,
+   "weapons": []
+  },
+  {
+   "armor": 0.08,
+   "class": "sam",
+   "cost": 520,
+   "domain": "land",
+   "echelon": "platoon",
+   "evasion": 0.0,
+   "hp": 85,
+   "id": "thaad",
+   "intercept_pk": 0.66,
+   "interceptors": 6,
+   "mp": 1.4,
+   "name": "THAAD 高空反导连",
+   "notes": "末段高空拦截，兼顾反卫星；对高超音速目标效果有限",
+   "sensors": [
+    "radar_tpy2"
+   ],
+   "short": "THAAD",
+   "stealth": 0.0,
+   "weapons": [
+    {
+     "ammo": 10,
+     "ref": "thaad_int"
+    }
+   ]
+  },
+  {
+   "armor": 0.05,
+   "can_capture": true,
+   "class": "infantry",
+   "cost": 120,
+   "datalink": false,
+   "domain": "land",
+   "echelon": "platoon",
+   "entrench_bonus": 0.2,
+   "evasion": 0.26,
+   "hp": 80,
+   "id": "inf_light",
+   "mp": 2.6,
+   "name": "轻步兵连",
+   "notes": "徒步步兵：目标小、易隐蔽，驻守可构筑工事；面杀伤火力对其威胁极大",
+   "sensors": [
+    "ir_thermal"
+   ],
+   "short": "INF",
+   "stealth": 0.28,
+   "weapons": [
+    {
+     "ammo": 3,
+     "ref": "javelin"
+    },
+    {
+     "ammo": 12,
+     "ref": "mg_762"
+    }
+   ]
+  },
+  {
+   "armor": 0.06,
+   "can_capture": true,
+   "class": "infantry",
+   "cost": 130,
+   "datalink": false,
+   "domain": "land",
+   "echelon": "platoon",
+   "entrench_bonus": 0.18,
+   "evasion": 0.24,
+   "hp": 78,
+   "id": "inf_motor",
+   "mp": 3.0,
+   "name": "摩步连",
+   "notes": "摩托化步兵：机动性好，城区与林地防御效率高",
+   "sensors": [
+    "ir_thermal"
+   ],
+   "short": "MOT",
+   "stealth": 0.24,
+   "weapons": [
+    {
+     "ammo": 4,
+     "ref": "rpg7"
+    },
+    {
+     "ammo": 12,
+     "ref": "mg_762"
+    }
+   ]
+  },
+  {
+   "armor": 0.0,
+   "class": "fighter",
+   "cost": 680,
+   "domain": "air",
+   "echelon": "platoon",
+   "evasion": 0.48,
+   "hp": 95,
+   "id": "j20",
+   "max_altitude": "med",
+   "mp": 9.0,
+   "name": "歼-20 隐身战斗机编队",
+   "notes": "低可探测性 + 超视距空战：先敌发现、先敌发射；机腹弹舱限制载弹量",
+   "sensors": [
+    "radar_klj7a",
+    "esm_adv"
+   ],
+   "short": "J20",
+   "sortie_shots": 2,
+   "stealth": 0.82,
+   "weapons": [
+    {
+     "ammo": 4,
+     "ref": "pl15"
+    },
+    {
+     "ammo": 2,
+     "ref": "pl10"
+    }
+   ]
+  },
+  {
+   "armor": 0.0,
+   "class": "fighter",
+   "cost": 560,
+   "domain": "air",
+   "echelon": "platoon",
+   "evasion": 0.42,
+   "hp": 105,
+   "id": "j16",
+   "max_altitude": "med",
+   "mp": 8.0,
+   "name": "歼-16 多用途战斗机编队",
+   "notes": "重型多用途平台：制空、反舰、对地一机通吃，挂架多、可持续输出",
+   "sensors": [
+    "radar_klj7a",
+    "esm_std"
+   ],
+   "short": "J16",
+   "sortie_shots": 3,
+   "stealth": 0.08,
+   "weapons": [
+    {
+     "ammo": 2,
+     "ref": "pl15"
+    },
+    {
+     "ammo": 2,
+     "ref": "pl10"
+    },
+    {
+     "ammo": 2,
+     "ref": "yj83k"
+    }
+   ]
+  },
+  {
+   "armor": 0.0,
+   "class": "aew",
+   "cost": 700,
+   "domain": "air",
+   "echelon": "platoon",
+   "evasion": 0.1,
+   "hp": 120,
+   "id": "kj500",
+   "max_altitude": "high",
+   "mp": 7.0,
+   "name": "空警-500 预警机",
+   "notes": "数字阵列雷达：为整个战区提供跟踪诸元，是信火一体的核心节点",
+   "one_shot_kill": false,
+   "sensors": [
+    "radar_kj500",
+    "esm_adv"
+   ],
+   "short": "KJ500",
+   "sortie_shots": 1,
+   "stealth": 0.0,
+   "weapons": []
+  },
+  {
+   "armor": 0.28,
+   "can_capture": true,
+   "class": "destroyer",
+   "cost": 820,
+   "decoy_charges": 1,
+   "domain": "sea",
+   "echelon": "platoon",
+   "evasion": 0.2,
+   "hp": 230,
+   "id": "type055",
+   "intercept_pk": 0.6,
+   "interceptors": 8,
+   "mp": 5.0,
+   "name": "055 型驱逐舰",
+   "notes": "万吨大驱：112 单元垂发，反舰/防空/对陆全能，可控制海上要点",
+   "sensors": [
+    "radar_346b",
+    "sonar_hull",
+    "esm_adv"
+   ],
+   "short": "055",
+   "stealth": 0.18,
+   "weapons": [
+    {
+     "ammo": 2,
+     "ref": "yj21"
+    },
+    {
+     "ammo": 6,
+     "ref": "yj18"
+    },
+    {
+     "ammo": 8,
+     "ref": "hhq9b"
+    },
+    {
+     "ammo": 2,
+     "ref": "hpj45_130"
+    },
+    {
+     "ammo": 10,
+     "ref": "ciws_1130"
+    }
+   ]
+  },
+  {
+   "armor": 0.24,
+   "can_capture": true,
+   "class": "destroyer",
+   "cost": 640,
+   "decoy_charges": 1,
+   "domain": "sea",
+   "echelon": "platoon",
+   "evasion": 0.2,
+   "hp": 185,
+   "id": "type052d",
+   "intercept_pk": 0.55,
+   "interceptors": 7,
+   "mp": 5.0,
+   "name": "052D 型驱逐舰",
+   "notes": "通用驱逐舰：以反舰为主，兼顾区域防空",
+   "sensors": [
+    "radar_346b",
+    "sonar_hull",
+    "esm_std"
+   ],
+   "short": "052D",
+   "stealth": 0.16,
+   "weapons": [
+    {
+     "ammo": 8,
+     "ref": "yj18"
+    },
+    {
+     "ammo": 8,
+     "ref": "hhq9b"
+    },
+    {
+     "ammo": 1,
+     "ref": "hpj45_130"
+    },
+    {
+     "ammo": 8,
+     "ref": "ciws_1130"
+    }
+   ]
+  },
+  {
+   "armor": 0.18,
+   "can_capture": true,
+   "class": "frigate",
+   "cost": 380,
+   "domain": "sea",
+   "echelon": "platoon",
+   "evasion": 0.22,
+   "hp": 140,
+   "id": "type054a",
+   "intercept_pk": 0.48,
+   "interceptors": 5,
+   "mp": 5.5,
+   "name": "054A 型护卫舰",
+   "notes": "护航主力：中程防空 + 反舰，适合编队屏卫",
+   "sensors": [
+    "radar_381",
+    "sonar_hull",
+    "esm_std"
+   ],
+   "short": "054A",
+   "stealth": 0.12,
+   "weapons": [
+    {
+     "ammo": 6,
+     "ref": "yj83"
+    },
+    {
+     "ammo": 8,
+     "ref": "hhq16"
+    },
+    {
+     "ammo": 1,
+     "ref": "hpj45_130"
+    }
+   ]
+  },
+  {
+   "armor": 0.05,
+   "class": "mlrs",
+   "cost": 780,
+   "domain": "land",
+   "echelon": "platoon",
+   "evasion": 0.0,
+   "hp": 110,
+   "id": "df17_bde",
+   "mp": 2.2,
+   "name": "东风-17 高超声速导弹旅",
+   "notes": "陆基高超声速打击：射程覆盖整个战区，几乎无法拦截，但备弹极少",
+   "sensors": [
+    "esm_std"
+   ],
+   "short": "DF17",
+   "stealth": 0.12,
+   "weapons": [
+    {
+     "ammo": 2,
+     "ref": "df17"
+    }
+   ]
+  },
+  {
+   "armor": 0.0,
+   "class": "bomber",
+   "cost": 900,
+   "domain": "air",
+   "echelon": "platoon",
+   "evasion": 0.15,
+   "hp": 150,
+   "id": "b1b",
+   "max_altitude": "med",
+   "mp": 8.0,
+   "name": "B-1B 枪骑兵轰炸机",
+   "notes": "防区外饱和打击平台：一次可投射十余枚隐身巡航导弹",
+   "one_shot_kill": false,
+   "sensors": [
+    "radar_apg70",
+    "esm_adv"
+   ],
+   "short": "B1B",
+   "sortie_shots": 2,
+   "stealth": 0.06,
+   "weapons": [
+    {
+     "ammo": 8,
+     "ref": "agm158c"
+    },
+    {
+     "ammo": 6,
+     "ref": "jassm_er"
+    }
+   ]
+  },
+  {
+   "armor": 0.05,
+   "can_fortify": true,
+   "class": "mlrs",
+   "cost": 760,
+   "domain": "land",
+   "echelon": "platoon",
+   "evasion": 0.0,
+   "hp": 110,
+   "id": "df26_bde",
+   "mp": 2.2,
+   "name": "东风-26 导弹旅",
+   "notes": "反舰弹道导弹：射程覆盖整个战区，可打击海上机动目标",
+   "sensors": [
+    "esm_std"
+   ],
+   "short": "DF26",
+   "stealth": 0.14,
+   "weapons": [
+    {
+     "ammo": 2,
+     "ref": "df26"
+    }
+   ]
+  },
+  {
+   "armor": 0.06,
+   "can_fortify": true,
+   "class": "mlrs",
+   "cost": 1200,
+   "domain": "land",
+   "echelon": "platoon",
+   "evasion": 0.0,
+   "fort_power": 2,
+   "hp": 120,
+   "id": "df41_bde",
+   "mp": 2.0,
+   "name": "东风-41 洲际导弹旅",
+   "notes": "战略底牌：一次只能发射一枚，命中即摧毁任何目标",
+   "sensors": [
+    "esm_elint"
+   ],
+   "short": "DF41",
+   "stealth": 0.18,
+   "weapons": [
+    {
+     "ammo": 1,
+     "ref": "df41"
+    }
+   ]
+  },
+  {
+   "armor": 0.08,
+   "can_fortify": true,
+   "class": "sam",
+   "cost": 300,
+   "domain": "land",
+   "echelon": "platoon",
+   "evasion": 0.1,
+   "hp": 75,
+   "id": "hq17",
+   "intercept_pk": 0.62,
+   "interceptors": 6,
+   "mp": 3.4,
+   "name": "红旗-17A 近程防空连",
+   "notes": "随伴防空：专门拦截巡航导弹与精确制导弹药",
+   "sensors": [
+    "radar_sentinel",
+    "ir_irst"
+   ],
+   "short": "HQ17",
+   "stealth": 0.1,
+   "weapons": [
+    {
+     "ammo": 10,
+     "ref": "hq17_missile"
+    }
+   ]
+  },
+  {
+   "armor": 0.06,
+   "can_capture": true,
+   "can_fortify": true,
+   "class": "infantry",
+   "cost": 160,
+   "datalink": false,
+   "domain": "land",
+   "echelon": "platoon",
+   "entrench_bonus": 0.22,
+   "evasion": 0.18,
+   "fort_power": 2,
+   "hp": 85,
+   "id": "eng",
+   "mp": 2.8,
+   "name": "战斗工兵连",
+   "notes": "工兵：可在要点快速构筑/修复工事，也能用火箭筒破障攻坚",
+   "sensors": [
+    "ir_thermal"
+   ],
+   "short": "ENG",
+   "stealth": 0.14,
+   "weapons": [
+    {
+     "ammo": 6,
+     "ref": "mg_762"
+    },
+    {
+     "ammo": 3,
+     "ref": "pf98"
+    }
+   ]
+  },
+  {
+   "armor": 0.05,
+   "class": "ew",
+   "command_radius": 5.0,
+   "command_range": 6.0,
+   "cost": 280,
+   "domain": "land",
+   "echelon": "company",
+   "evasion": 0.15,
+   "hp": 65,
+   "id": "ew_radar_us",
+   "is_radar_emitter": false,
+   "jam_band_weights": {
+    "radar": 1.0
+   },
+   "jam_bands": [
+    "radar"
+   ],
+   "jam_radius": 6.0,
+   "jam_strength": 0.7,
+   "mp": 3.0,
+   "name": "AN/TLQ-32 雷达干扰连",
+   "notes": "专用雷达干扰机：压制范围大但只打雷达频段，对数据链与卫星导航无效",
+   "sensors": [
+    "esm_std"
+   ],
+   "short": "TLQ32",
+   "stealth": 0.2,
+   "weapons": []
+  },
+  {
+   "armor": 0.04,
+   "class": "ew",
+   "command_radius": 5.0,
+   "command_range": 6.0,
+   "cost": 220,
+   "domain": "land",
+   "echelon": "company",
+   "evasion": 0.18,
+   "hp": 62,
+   "id": "ew_comm_us",
+   "is_radar_emitter": false,
+   "jam_band_weights": {
+    "comm": 1.0
+   },
+   "jam_bands": [
+    "comm"
+   ],
+   "jam_radius": 4.0,
+   "jam_strength": 0.75,
+   "mp": 3.2,
+   "name": "通信干扰连",
+   "notes": "专断数据链：切断敌方信火一体协同，迫使其各自为战",
+   "sensors": [
+    "esm_std"
+   ],
+   "short": "COMJ",
+   "stealth": 0.24,
+   "weapons": []
+  },
+  {
+   "armor": 0.04,
+   "class": "ew",
+   "command_radius": 5.0,
+   "command_range": 6.0,
+   "cost": 260,
+   "domain": "land",
+   "echelon": "company",
+   "evasion": 0.16,
+   "hp": 60,
+   "id": "ew_nav_us",
+   "is_radar_emitter": false,
+   "jam_band_weights": {
+    "nav": 1.0
+   },
+   "jam_bands": [
+    "nav"
+   ],
+   "jam_radius": 5.0,
+   "jam_strength": 0.6,
+   "mp": 2.8,
+   "name": "导航压制连",
+   "notes": "压制北斗/ GPS 导航：使敌方精确制导弹药退化到惯导精度",
+   "sensors": [
+    "esm_std"
+   ],
+   "short": "NAVJ",
+   "stealth": 0.26,
+   "weapons": []
+  },
+  {
+   "armor": 0.07,
+   "class": "ew",
+   "command_radius": 5.0,
+   "command_range": 6.0,
+   "cost": 340,
+   "domain": "land",
+   "echelon": "company",
+   "evasion": 0.12,
+   "hp": 75,
+   "id": "ew_wide_ru",
+   "is_radar_emitter": false,
+   "jam_band_weights": {
+    "comm": 0.9,
+    "nav": 0.9,
+    "radar": 0.9
+   },
+   "jam_bands": [
+    "radar",
+    "comm",
+    "nav"
+   ],
+   "jam_radius": 7.0,
+   "jam_strength": 0.6,
+   "mp": 2.6,
+   "name": "宽带干扰站",
+   "notes": "宽带干扰站：三频段均衡压制，但单位造价高、机动性差",
+   "sensors": [
+    "esm_adv"
+   ],
+   "short": "BWJ",
+   "stealth": 0.18,
+   "weapons": []
+  },
+  {
+   "armor": 0.1,
+   "can_capture": true,
+   "class": "hq",
+   "command_radius": 6.0,
+   "command_range": 7.0,
+   "cost": 180,
+   "domain": "land",
+   "echelon": "company",
+   "evasion": 0.1,
+   "hp": 55,
+   "id": "hq_battalion",
+   "mp": 3.4,
+   "name": "营指挥所",
+   "notes": "营级指挥所：可向连级下达集中火力与固守指令，本身火力有限",
+   "sensors": [
+    "esm_adv"
+   ],
+   "short": "HQ营",
+   "stealth": 0.16,
+   "weapons": [
+    {
+     "ammo": 6,
+     "ref": "mg_762"
+    }
+   ]
+  },
+  {
+   "armor": 0.12,
+   "can_capture": true,
+   "class": "hq",
+   "command_radius": 9.0,
+   "command_range": 10.0,
+   "cost": 320,
+   "domain": "land",
+   "echelon": "brigade",
+   "evasion": 0.08,
+   "hp": 70,
+   "id": "hq_brigade",
+   "mp": 3.0,
+   "name": "旅指挥所",
+   "notes": "旅级指挥所：可指挥营级单位，跨区域下达集中火力指令",
+   "sensors": [
+    "esm_elint"
+   ],
+   "short": "HQ旅",
+   "stealth": 0.14,
+   "weapons": [
+    {
+     "ammo": 8,
+     "ref": "mg_762"
+    }
+   ]
+  },
+  {
+   "armor": 0.25,
+   "can_capture": false,
+   "class": "attack_heli",
+   "cost": 620,
+   "domain": "air",
+   "echelon": "company",
+   "evasion": 0.34,
+   "hp": 70,
+   "id": "ah64",
+   "max_altitude": "low",
+   "mp": 4.0,
+   "name": "AH-64D 武装直升机",
+   "notes": "低空贴地突击，雷达特征小；可与地面部队同格协同",
+   "sensors": [
+    "ir_pod",
+    "ir_irst",
+    "radar_apg81"
+   ],
+   "short": "AH-64D",
+   "stealth": 0.18,
+   "weapons": [
+    {
+     "ammo": 8,
+     "ref": "agm114"
+    },
+    {
+     "ammo": 38,
+     "ref": "hyd70"
+    }
+   ]
+  },
+  {
+   "armor": 0.2,
+   "can_capture": false,
+   "class": "heli",
+   "cost": 520,
+   "domain": "air",
+   "echelon": "company",
+   "evasion": 0.3,
+   "hp": 60,
+   "id": "s70",
+   "max_altitude": "low",
+   "mp": 3.8,
+   "name": "MH-60R 海鸦反潜直升机",
+   "notes": "吊放声呐搜索潜艇，可长期悬停在同一片海域",
+   "sensors": [
+    "sonar_towed",
+    "radar_apg81"
+   ],
+   "short": "MH-60R",
+   "stealth": 0.2,
+   "weapons": [
+    {
+     "ammo": 4,
+     "ref": "mk_torpedo"
+    }
+   ]
+  },
+  {
+   "armor": 0.05,
+   "can_capture": false,
+   "class": "transport",
+   "cost": 480,
+   "domain": "air",
+   "echelon": "company",
+   "evasion": 0.2,
+   "hp": 85,
+   "id": "ch53",
+   "max_altitude": "low",
+   "mp": 3.0,
+   "name": "CH-53K 重型运输直升机",
+   "notes": "重型运输平台，可把地面部队快速投送到前沿",
+   "sensors": [
+    "radar_apg81"
+   ],
+   "short": "CH-53K",
+   "stealth": 0.12,
+   "weapons": []
+  },
+  {
+   "armor": 0.0,
+   "can_capture": false,
+   "class": "fighter",
+   "cost": 460,
+   "domain": "air",
+   "echelon": "squadron",
+   "evasion": 0.4,
+   "hp": 85,
+   "id": "f16c",
+   "max_altitude": "med",
+   "mp": 4.2,
+   "name": "F-16C Block 40 战斗机",
+   "notes": "多用途战斗机，兼顾制空与对地",
+   "sensors": [
+    "radar_apg70",
+    "ir_irst"
+   ],
+   "short": "F-16C",
+   "stealth": 0.1,
+   "weapons": [
+    {
+     "ammo": 6,
+     "ref": "aim9x"
+    }
+   ]
+  },
+  {
+   "armor": 0.0,
+   "can_capture": false,
+   "class": "fighter",
+   "cost": 500,
+   "domain": "air",
+   "echelon": "squadron",
+   "evasion": 0.38,
+   "hp": 90,
+   "id": "f18e",
+   "max_altitude": "med",
+   "mp": 4.0,
+   "name": "F/A-18E 超级大黄蜂",
+   "notes": "兼具对空与反辐射能力，可猎杀开机雷达的防空系统",
+   "sensors": [
+    "radar_apg70",
+    "ir_pod"
+   ],
+   "short": "F/A-18E",
+   "stealth": 0.08,
+   "weapons": [
+    {
+     "ammo": 6,
+     "ref": "aim9x"
+    },
+    {
+     "ammo": 2,
+     "ref": "agm88"
+    }
+   ]
+  },
+  {
+   "armor": 0.0,
+   "can_capture": false,
+   "class": "transport",
+   "cost": 540,
+   "domain": "air",
+   "echelon": "squadron",
+   "evasion": 0.22,
+   "hp": 95,
+   "id": "c130",
+   "max_altitude": "low",
+   "mp": 2.8,
+   "name": "C-130J 大力神运输机",
+   "notes": "战略空运平台，把战役纵深的部队投送到战场",
+   "sensors": [
+    "radar_apg81"
+   ],
+   "short": "C-130J",
+   "stealth": 0.08,
+   "weapons": []
+  },
+  {
+   "armor": 0.34,
+   "can_capture": false,
+   "class": "amphib",
+   "cost": 620,
+   "domain": "sea",
+   "echelon": "flotilla",
+   "evasion": 0.18,
+   "hp": 150,
+   "id": "llsn",
+   "intercept_pk": 0.55,
+   "interceptors": 8,
+   "mp": 2.6,
+   "name": "圣安东尼奥级两栖支援舰",
+   "notes": "两栖支援舰，兼有防空与近程火力，还能装载登陆部队",
+   "sensors": [
+    "radar_aegis",
+    "sonar_hull"
+   ],
+   "short": "LSS",
+   "stealth": 0.22,
+   "weapons": [
+    {
+     "ammo": 12,
+     "ref": "essm"
+    },
+    {
+     "ammo": 400,
+     "ref": "shorad_gun"
+    }
+   ]
+  },
+  {
+   "armor": 0.18,
+   "can_capture": true,
+   "class": "mlrs",
+   "cost": 320,
+   "domain": "land",
+   "echelon": "battalion",
+   "evasion": 0.2,
+   "hp": 78,
+   "id": "m142_pz",
+   "mp": 3.0,
+   "name": "M142 HIMARS 远程炮兵连",
+   "notes": "模块化装填，可换 GMLRS 精确制导或 ATACMS 弹道弹",
+   "sensors": [
+    "ir_thermal"
+   ],
+   "short": "HIMARS",
+   "stealth": 0.12,
+   "weapons": [
+    {
+     "ammo": 6,
+     "ref": "gmmlrs"
+    },
+    {
+     "ammo": 2,
+     "ref": "prsm"
+    }
+   ]
+  }
+ ],
+ "weapons": [
+  {
+   "ammo": 8,
+   "anti_fort": 1,
+   "damage": 58,
+   "guidance": "optical",
+   "id": "m256_120",
+   "kind": "gun",
+   "max_salvo": 3,
+   "name": "120mm M256 滑膛炮",
+   "needs_los": true,
+   "note": "M829A4 尾翼稳定脱壳穿甲弹",
+   "pk": 0.58,
+   "range_max": 1.3,
+   "range_min": 0.4,
+   "real_range_km": "3 km（直瞄）",
+   "speed": 10.0,
+   "targets": [
+    "land",
+    "infra"
+   ]
+  },
+  {
+   "ammo": 10,
+   "damage": 26,
+   "guidance": "optical",
+   "id": "m242_25",
+   "kind": "gun",
+   "max_salvo": 3,
+   "name": "25mm M242 机关炮",
+   "needs_los": true,
+   "pk": 0.45,
+   "range_max": 1.0,
+   "range_min": 0.3,
+   "real_range_km": "2 km",
+   "speed": 10.0,
+   "targets": [
+    "land",
+    "infra"
+   ]
+  },
+  {
+   "ammo": 4,
+   "damage": 62,
+   "guidance": "wire",
+   "id": "tow2b",
+   "interceptable": false,
+   "kind": "atgm",
+   "max_salvo": 2,
+   "name": "BGM-71F 陶式 IIB",
+   "note": "攻顶模式，免疫多数硬杀伤拦截",
+   "pk": 0.62,
+   "range_max": 2.2,
+   "range_min": 0.5,
+   "real_range_km": "3.75 km",
+   "speed": 8.0,
+   "targets": [
+    "land",
+    "infra"
+   ],
+   "vs_facility": false
+  },
+  {
+   "ammo": 5,
+   "damage": 46,
+   "guidance": "gps_ins",
+   "id": "m777_155",
+   "kind": "artillery",
+   "max_salvo": 2,
+   "min_detection": "classified",
+   "name": "155mm M777A2 榴弹炮",
+   "note": "可对识别级目标实施面压制",
+   "pk": 0.42,
+   "range_max": 4.0,
+   "range_min": 1.2,
+   "real_range_km": "30 km（M982 神剑 40 km）",
+   "salvo": 2,
+   "speed": 6.0,
+   "targets": [
+    "land",
+    "infra"
+   ]
+  },
+  {
+   "ammo": 6,
+   "damage": 46,
+   "guidance": "gps_ins",
+   "id": "gmmlrs",
+   "kind": "mlrs",
+   "max_salvo": 3,
+   "min_detection": "classified",
+   "name": "M31 GMLRS 制导火箭",
+   "note": "6 联装，齐射覆盖",
+   "pk": 0.6,
+   "range_max": 4.2,
+   "range_min": 1.2,
+   "real_range_km": "80 km",
+   "salvo": 2,
+   "speed": 5.0,
+   "targets": [
+    "land",
+    "infra"
+   ]
+  },
+  {
+   "ammo": 2,
+   "damage": 62,
+   "evasion": 0.3,
+   "guidance": "gps_ins",
+   "id": "prsm",
+   "kind": "land_attack",
+   "max_salvo": 2,
+   "name": "PrSM 精确打击导弹",
+   "pk": 0.66,
+   "range_max": 6.5,
+   "range_min": 1.5,
+   "real_range_km": "500 km",
+   "speed": 6.0,
+   "targets": [
+    "land",
+    "infra",
+    "sea"
+   ]
+  },
+  {
+   "ammo": 6,
+   "damage": 95,
+   "guidance": "radar_active",
+   "id": "pac3",
+   "kind": "sam",
+   "max_salvo": 2,
+   "name": "PAC-3 MSE 拦截弹",
+   "note": "直接碰撞杀伤",
+   "pk": 0.74,
+   "range_max": 6.0,
+   "range_min": 0.6,
+   "real_range_km": "35 km（反导 60 km）",
+   "speed": 9.0,
+   "targets": [
+    "air"
+   ]
+  },
+  {
+   "ammo": 6,
+   "damage": 70,
+   "guidance": "radar_active",
+   "id": "amraam_nsams",
+   "kind": "sam",
+   "max_salvo": 2,
+   "name": "AIM-120C NASAMS",
+   "pk": 0.62,
+   "range_max": 3.4,
+   "range_min": 0.4,
+   "real_range_km": "25 km",
+   "speed": 7.0,
+   "targets": [
+    "air"
+   ]
+  },
+  {
+   "ammo": 4,
+   "damage": 72,
+   "guidance": "radar_active",
+   "id": "aim120d",
+   "kind": "aam",
+   "max_salvo": 2,
+   "name": "AIM-120D AMRAAM",
+   "note": "发射后不管",
+   "pk": 0.62,
+   "range_max": 4.2,
+   "range_min": 0.5,
+   "real_range_km": "160 km",
+   "speed": 8.0,
+   "targets": [
+    "air"
+   ]
+  },
+  {
+   "ammo": 2,
+   "damage": 55,
+   "guidance": "ir",
+   "id": "aim9x",
+   "kind": "aam",
+   "max_salvo": 2,
+   "name": "AIM-9X 响尾蛇",
+   "pk": 0.55,
+   "range_max": 1.6,
+   "range_min": 0.2,
+   "real_range_km": "35 km",
+   "speed": 8.0,
+   "targets": [
+    "air"
+   ]
+  },
+  {
+   "ammo": 2,
+   "anti_fort": 1,
+   "damage": 68,
+   "evasion": 0.45,
+   "guidance": "gps_ins",
+   "id": "jassm",
+   "kind": "land_attack",
+   "max_salvo": 2,
+   "name": "AGM-158B JASSM-ER",
+   "note": "隐身防区外导弹",
+   "pk": 0.68,
+   "range_max": 9.0,
+   "range_min": 2.0,
+   "real_range_km": "900 km",
+   "speed": 4.0,
+   "targets": [
+    "land",
+    "infra"
+   ]
+  },
+  {
+   "ammo": 4,
+   "anti_fort": 1,
+   "damage": 62,
+   "evasion": 0.35,
+   "guidance": "gps_ins",
+   "id": "tomahawk",
+   "kind": "land_attack",
+   "max_salvo": 2,
+   "name": "BGM-109 战斧 Block V",
+   "note": "低空亚音速突防",
+   "pk": 0.65,
+   "range_max": 10.0,
+   "range_min": 2.0,
+   "real_range_km": "1600 km",
+   "speed": 3.0,
+   "targets": [
+    "land",
+    "infra"
+   ]
+  },
+  {
+   "ammo": 8,
+   "damage": 85,
+   "guidance": "radar_active",
+   "id": "sm6",
+   "kind": "sam",
+   "max_salvo": 2,
+   "name": "RIM-174 SM-6",
+   "note": "兼顾反舰与末段反导",
+   "pk": 0.7,
+   "range_max": 7.0,
+   "range_min": 1.0,
+   "real_range_km": "240 km",
+   "speed": 8.0,
+   "targets": [
+    "air",
+    "sea"
+   ]
+  },
+  {
+   "ammo": 6,
+   "damage": 40,
+   "guidance": "gps_ins",
+   "id": "mk45_127",
+   "kind": "gun",
+   "max_salvo": 3,
+   "name": "127mm Mk45 舰炮",
+   "pk": 0.5,
+   "range_max": 1.6,
+   "range_min": 0.4,
+   "real_range_km": "24 km",
+   "speed": 8.0,
+   "targets": [
+    "land",
+    "infra",
+    "sea"
+   ]
+  },
+  {
+   "ammo": 4,
+   "damage": 90,
+   "guidance": "sonar",
+   "id": "mk48",
+   "interceptable": false,
+   "kind": "torpedo",
+   "max_salvo": 2,
+   "name": "Mk48 Mod7 重型鱼雷",
+   "pk": 0.6,
+   "range_max": 3.0,
+   "range_min": 0.4,
+   "real_range_km": "50 km",
+   "speed": 5.0,
+   "targets": [
+    "sub",
+    "sea"
+   ]
+  },
+  {
+   "ammo": 4,
+   "damage": 52,
+   "guidance": "laser",
+   "id": "hellfire",
+   "kind": "atgm",
+   "max_salvo": 2,
+   "name": "AGM-114R 海尔法",
+   "pk": 0.65,
+   "range_max": 2.0,
+   "range_min": 0.3,
+   "real_range_km": "8 km",
+   "speed": 8.0,
+   "targets": [
+    "land",
+    "infra",
+    "sea"
+   ],
+   "vs_facility": false
+  },
+  {
+   "ammo": 2,
+   "damage": 82,
+   "guidance": "gps_ins",
+   "id": "jdam",
+   "kind": "bomb",
+   "max_salvo": 2,
+   "name": "GBU-31 JDAM",
+   "pk": 0.78,
+   "range_max": 1.2,
+   "range_min": 0.2,
+   "real_range_km": "28 km（滑翔）",
+   "speed": 9.0,
+   "targets": [
+    "land",
+    "infra"
+   ]
+  },
+  {
+   "ammo": 2,
+   "damage": 70,
+   "evasion": 0.4,
+   "guidance": "anti_radiation",
+   "id": "agm88",
+   "kind": "arm",
+   "max_salvo": 2,
+   "name": "AGM-88G AARGM-ER",
+   "note": "被动雷达寻的：只能攻击正在辐射的雷达",
+   "pk": 0.7,
+   "range_max": 5.5,
+   "range_min": 0.8,
+   "real_range_km": "150 km",
+   "speed": 8.0,
+   "targets": [
+    "land",
+    "infra",
+    "sea"
+   ]
+  },
+  {
+   "ammo": 5,
+   "damage": 48,
+   "guidance": "gps_ins",
+   "id": "carrier_airwing",
+   "kind": "land_attack",
+   "max_salvo": 2,
+   "name": "舰载机联队突击",
+   "pk": 0.55,
+   "range_max": 5.0,
+   "range_min": 1.0,
+   "real_range_km": "作战半径 700 km",
+   "salvo": 2,
+   "speed": 6.0,
+   "targets": [
+    "land",
+    "infra",
+    "sea"
+   ]
+  },
+  {
+   "ammo": 8,
+   "anti_fort": 1,
+   "damage": 55,
+   "guidance": "optical",
+   "id": "2a46_125",
+   "kind": "gun",
+   "max_salvo": 3,
+   "name": "125mm 2A46M-5 滑膛炮",
+   "needs_los": true,
+   "pk": 0.55,
+   "range_max": 1.3,
+   "range_min": 0.4,
+   "real_range_km": "3 km（9M119 炮射导弹 5 km）",
+   "speed": 10.0,
+   "targets": [
+    "land",
+    "infra"
+   ]
+  },
+  {
+   "ammo": 3,
+   "damage": 58,
+   "guidance": "laser",
+   "id": "9m119",
+   "interceptable": false,
+   "kind": "atgm",
+   "max_salvo": 2,
+   "name": "9M119M 反射炮射导弹",
+   "pk": 0.6,
+   "range_max": 2.0,
+   "range_min": 0.5,
+   "real_range_km": "5 km",
+   "speed": 8.0,
+   "targets": [
+    "land",
+    "infra"
+   ],
+   "vs_facility": false
+  },
+  {
+   "ammo": 10,
+   "damage": 24,
+   "guidance": "optical",
+   "id": "2a42_30",
+   "kind": "gun",
+   "max_salvo": 3,
+   "name": "30mm 2A42 机关炮",
+   "needs_los": true,
+   "pk": 0.42,
+   "range_max": 1.0,
+   "range_min": 0.3,
+   "speed": 10.0,
+   "targets": [
+    "land",
+    "infra"
+   ]
+  },
+  {
+   "ammo": 3,
+   "damage": 48,
+   "guidance": "laser",
+   "id": "9m117",
+   "interceptable": false,
+   "kind": "atgm",
+   "max_salvo": 2,
+   "name": "9M117M 棱堡炮射导弹",
+   "pk": 0.55,
+   "range_max": 1.8,
+   "range_min": 0.5,
+   "speed": 8.0,
+   "targets": [
+    "land",
+    "infra"
+   ],
+   "vs_facility": false
+  },
+  {
+   "ammo": 5,
+   "damage": 48,
+   "guidance": "gps_ins",
+   "id": "2s19_152",
+   "kind": "artillery",
+   "max_salvo": 2,
+   "min_detection": "classified",
+   "name": "152mm 2A64 榴弹炮",
+   "pk": 0.42,
+   "range_max": 3.8,
+   "range_min": 1.2,
+   "real_range_km": "29 km",
+   "salvo": 2,
+   "speed": 6.0,
+   "targets": [
+    "land",
+    "infra"
+   ]
+  },
+  {
+   "ammo": 4,
+   "damage": 52,
+   "guidance": "gps_ins",
+   "id": "9m55_smerch",
+   "kind": "mlrs",
+   "max_salvo": 3,
+   "min_detection": "classified",
+   "name": "BM-30 龙卷风 300mm",
+   "note": "面杀伤，单发精度低但齐射威力大",
+   "pk": 0.38,
+   "range_max": 4.5,
+   "range_min": 1.2,
+   "real_range_km": "90 km",
+   "salvo": 3,
+   "speed": 5.0,
+   "targets": [
+    "land",
+    "infra"
+   ]
+  },
+  {
+   "ammo": 2,
+   "ballistic": true,
+   "damage": 74,
+   "evasion": 0.55,
+   "guidance": "gps_ins",
+   "id": "9m723",
+   "interceptable": true,
+   "kind": "land_attack",
+   "max_salvo": 2,
+   "name": "9M723 伊斯坎德尔-M",
+   "note": "准弹道机动，末段 6-7 马赫",
+   "pk": 0.7,
+   "range_max": 6.0,
+   "range_min": 1.5,
+   "real_range_km": "500 km",
+   "speed": 8.0,
+   "targets": [
+    "land",
+    "infra"
+   ]
+  },
+  {
+   "ammo": 1,
+   "ballistic": true,
+   "damage": 88,
+   "evasion": 0.85,
+   "guidance": "gps_ins",
+   "hypersonic": true,
+   "id": "kh47m2",
+   "interceptable": true,
+   "kind": "land_attack",
+   "max_salvo": 1,
+   "name": "Kh-47M2 匕首高超音速导弹",
+   "note": "高超音速滑翔机动，现役防空系统拦截概率极低",
+   "pk": 0.76,
+   "range_max": 7.0,
+   "range_min": 2.0,
+   "real_range_km": "2000 km / 10 马赫",
+   "speed": 9.0,
+   "targets": [
+    "land",
+    "infra",
+    "sea"
+   ]
+  },
+  {
+   "ammo": 4,
+   "damage": 95,
+   "guidance": "radar_active",
+   "id": "40n6",
+   "kind": "sam",
+   "max_salvo": 2,
+   "name": "S-400 40N6 远程弹",
+   "pk": 0.74,
+   "range_max": 9.0,
+   "range_min": 1.0,
+   "real_range_km": "400 km",
+   "speed": 9.0,
+   "targets": [
+    "air"
+   ]
+  },
+  {
+   "ammo": 6,
+   "damage": 85,
+   "guidance": "radar_active",
+   "id": "48n6dm",
+   "kind": "sam",
+   "max_salvo": 2,
+   "name": "S-400 48N6DM",
+   "pk": 0.68,
+   "range_max": 7.5,
+   "range_min": 0.8,
+   "real_range_km": "250 km",
+   "speed": 9.0,
+   "targets": [
+    "air"
+   ]
+  },
+  {
+   "ammo": 6,
+   "damage": 62,
+   "guidance": "radar_active",
+   "id": "57e6",
+   "kind": "sam",
+   "max_salvo": 2,
+   "name": "铠甲-S1 57E6",
+   "pk": 0.6,
+   "range_max": 2.6,
+   "range_min": 0.2,
+   "real_range_km": "20 km",
+   "speed": 8.0,
+   "targets": [
+    "air"
+   ]
+  },
+  {
+   "ammo": 4,
+   "damage": 68,
+   "guidance": "radar_active",
+   "id": "r77_1",
+   "kind": "aam",
+   "max_salvo": 2,
+   "name": "R-77-1 主动弹",
+   "pk": 0.58,
+   "range_max": 3.6,
+   "range_min": 0.5,
+   "real_range_km": "110 km",
+   "speed": 8.0,
+   "targets": [
+    "air"
+   ]
+  },
+  {
+   "ammo": 2,
+   "damage": 82,
+   "guidance": "radar_active",
+   "id": "r37m",
+   "kind": "aam",
+   "max_salvo": 2,
+   "name": "R-37M 超远程空空弹",
+   "note": "专打预警机/加油机等高价值目标",
+   "pk": 0.6,
+   "range_max": 6.0,
+   "range_min": 1.2,
+   "real_range_km": "300 km",
+   "speed": 9.0,
+   "targets": [
+    "air"
+   ]
+  },
+  {
+   "ammo": 2,
+   "damage": 66,
+   "evasion": 0.45,
+   "guidance": "anti_radiation",
+   "id": "kh31p",
+   "kind": "arm",
+   "max_salvo": 2,
+   "name": "Kh-31P 反辐射导弹",
+   "pk": 0.68,
+   "range_max": 4.2,
+   "range_min": 0.8,
+   "real_range_km": "110 km",
+   "speed": 8.0,
+   "targets": [
+    "land",
+    "infra",
+    "sea"
+   ]
+  },
+  {
+   "ammo": 4,
+   "anti_fort": 1,
+   "damage": 66,
+   "evasion": 0.5,
+   "guidance": "gps_ins",
+   "id": "kh101",
+   "kind": "land_attack",
+   "max_salvo": 2,
+   "name": "Kh-101 空射巡航导弹",
+   "pk": 0.65,
+   "range_max": 9.0,
+   "range_min": 2.0,
+   "real_range_km": "2500 km",
+   "speed": 3.0,
+   "targets": [
+    "land",
+    "infra"
+   ]
+  },
+  {
+   "ammo": 6,
+   "damage": 96,
+   "evasion": 0.6,
+   "guidance": "radar_active",
+   "id": "p800",
+   "kind": "asm",
+   "max_salvo": 2,
+   "name": "P-800 缟玛瑙反舰导弹",
+   "note": "末段 2.5 马赫掠海突防",
+   "pk": 0.72,
+   "range_max": 6.0,
+   "range_min": 1.2,
+   "real_range_km": "600 km",
+   "speed": 8.0,
+   "targets": [
+    "sea",
+    "land",
+    "infra"
+   ]
+  },
+  {
+   "ammo": 4,
+   "damage": 86,
+   "guidance": "sonar",
+   "id": "ugst",
+   "interceptable": false,
+   "kind": "torpedo",
+   "max_salvo": 2,
+   "name": "UGST 重型鱼雷",
+   "pk": 0.58,
+   "range_max": 3.0,
+   "range_min": 0.4,
+   "real_range_km": "50 km",
+   "speed": 5.0,
+   "targets": [
+    "sub",
+    "sea"
+   ]
+  },
+  {
+   "ammo": 3,
+   "damage": 76,
+   "guidance": "optical",
+   "id": "fab500",
+   "kind": "bomb",
+   "max_salvo": 2,
+   "name": "FAB-500 航空炸弹",
+   "pk": 0.7,
+   "range_max": 1.2,
+   "range_min": 0.2,
+   "real_range_km": "投掷距离 10 km",
+   "speed": 9.0,
+   "targets": [
+    "land",
+    "infra"
+   ]
+  },
+  {
+   "ammo": 4,
+   "anti_fort": 1,
+   "damage": 60,
+   "evasion": 0.4,
+   "guidance": "gps_ins",
+   "id": "kalibr",
+   "kind": "land_attack",
+   "max_salvo": 2,
+   "name": "3M14 口径巡航导弹",
+   "pk": 0.63,
+   "range_max": 8.0,
+   "range_min": 1.5,
+   "real_range_km": "1500 km",
+   "speed": 3.0,
+   "targets": [
+    "land",
+    "infra"
+   ]
+  },
+  {
+   "ammo": 2,
+   "damage": 58,
+   "evasion": 0.35,
+   "guidance": "gps_ins",
+   "id": "9m729",
+   "interceptable": true,
+   "kind": "land_attack",
+   "max_salvo": 2,
+   "name": "9M729 巡航导弹",
+   "note": "低空亚音速巡航，靠地形跟随突防",
+   "pk": 0.62,
+   "range_max": 7.0,
+   "range_min": 1.5,
+   "real_range_km": "2500 km",
+   "speed": 4.0,
+   "targets": [
+    "land",
+    "infra"
+   ]
+  },
+  {
+   "ammo": 1,
+   "damage": 46,
+   "evasion": 0.0,
+   "guidance": "radar_active",
+   "id": "sm3_iia",
+   "interceptable": false,
+   "kind": "sam",
+   "max_salvo": 1,
+   "midcourse": true,
+   "name": "RIM-161 SM-3 Block IIA",
+   "note": "海基中段反导拦截弹，具备直接上升式反卫星能力",
+   "pk": 0.34,
+   "range_max": 8.0,
+   "range_min": 1.5,
+   "real_range_km": "大气层外拦截 2500 km",
+   "speed": 9.0,
+   "targets": [
+    "air",
+    "space"
+   ]
+  },
+  {
+   "ammo": 1,
+   "damage": 46,
+   "evasion": 0.0,
+   "guidance": "radar_active",
+   "id": "prs1m",
+   "interceptable": false,
+   "kind": "sam",
+   "max_salvo": 1,
+   "midcourse": true,
+   "name": "77N6-N 反导拦截弹",
+   "note": "直接上升式反卫星/中段反导拦截弹",
+   "pk": 0.34,
+   "range_max": 8.0,
+   "range_min": 1.5,
+   "real_range_km": "A-235 系统，具备反卫星能力",
+   "speed": 9.0,
+   "targets": [
+    "air",
+    "space"
+   ]
+  },
+  {
+   "ammo": 1,
+   "damage": 80,
+   "evasion": 0.0,
+   "guidance": "radar_active",
+   "id": "thaad_int",
+   "interceptable": false,
+   "kind": "sam",
+   "max_salvo": 1,
+   "midcourse": true,
+   "name": "THAAD 拦截弹",
+   "note": "末段高空区域防御，具备有限反卫星能力（大气层外动能拦截）",
+   "pk": 0.38,
+   "range_max": 7.5,
+   "range_min": 1.2,
+   "real_range_km": "拦截高度 40-150 km",
+   "speed": 9.0,
+   "targets": [
+    "air",
+    "space"
+   ]
+  },
+  {
+   "ammo": 3,
+   "damage": 60,
+   "guidance": "ir",
+   "id": "javelin",
+   "interceptable": false,
+   "kind": "atgm",
+   "max_salvo": 2,
+   "name": "FGM-148 标枪反坦克导弹",
+   "note": "攻顶红外成像制导，步兵班反装甲核心",
+   "pk": 0.64,
+   "range_max": 1.8,
+   "range_min": 0.3,
+   "real_range_km": "4.75 km",
+   "speed": 8.0,
+   "targets": [
+    "land",
+    "infra"
+   ],
+   "vs_facility": false
+  },
+  {
+   "ammo": 4,
+   "damage": 40,
+   "guidance": "optical",
+   "id": "rpg7",
+   "interceptable": false,
+   "kind": "atgm",
+   "max_salvo": 2,
+   "name": "RPG-7V2 火箭筒",
+   "note": "廉价可靠，近距离反装甲与攻坚",
+   "pk": 0.45,
+   "range_max": 1.0,
+   "range_min": 0.2,
+   "real_range_km": "300 m",
+   "speed": 8.0,
+   "targets": [
+    "land",
+    "infra"
+   ],
+   "vs_facility": false
+  },
+  {
+   "ammo": 12,
+   "damage": 12,
+   "guidance": "optical",
+   "id": "mg_762",
+   "kind": "gun",
+   "max_salvo": 3,
+   "name": "7.62mm 通用机枪",
+   "needs_los": true,
+   "note": "近距离压制步兵与轻目标，对装甲几乎无效",
+   "pk": 0.28,
+   "range_max": 1.0,
+   "range_min": 0.1,
+   "real_range_km": "1 km",
+   "speed": 10.0,
+   "targets": [
+    "land",
+    "infra"
+   ]
+  },
+  {
+   "ammo": 4,
+   "damage": 74,
+   "guidance": "radar_active",
+   "id": "pl15",
+   "kind": "aam",
+   "max_salvo": 2,
+   "name": "霹雳-15 远程空空导弹",
+   "note": "双脉冲发动机 + 主动相控阵导引头，专打预警机与加油机",
+   "pk": 0.62,
+   "range_max": 6.5,
+   "range_min": 1.0,
+   "real_range_km": "200 km 以上",
+   "speed": 8.0,
+   "targets": [
+    "air"
+   ]
+  },
+  {
+   "ammo": 2,
+   "damage": 56,
+   "guidance": "ir",
+   "id": "pl10",
+   "kind": "aam",
+   "max_salvo": 2,
+   "name": "霹雳-10 近距格斗弹",
+   "note": "大离轴发射，越肩攻击",
+   "pk": 0.74,
+   "range_max": 2.2,
+   "range_min": 0.3,
+   "real_range_km": "20 km",
+   "speed": 9.0,
+   "targets": [
+    "air"
+   ]
+  },
+  {
+   "ammo": 2,
+   "damage": 140,
+   "evasion": 0.85,
+   "guidance": "radar_active",
+   "hypersonic": true,
+   "id": "yj21",
+   "kind": "asm",
+   "max_salvo": 2,
+   "name": "鹰击-21 高超声速反舰导弹",
+   "note": "舰载高超声速滑翔弹头，末段 10 马赫，现役防空网几乎无法拦截",
+   "pk": 0.7,
+   "range_max": 10.0,
+   "range_min": 2.0,
+   "real_range_km": "1000-1500 km",
+   "speed": 12.0,
+   "targets": [
+    "sea",
+    "land",
+    "infra"
+   ],
+   "vs_facility": true
+  },
+  {
+   "ammo": 6,
+   "damage": 96,
+   "evasion": 0.62,
+   "guidance": "radar_active",
+   "id": "yj18",
+   "kind": "asm",
+   "max_salvo": 2,
+   "name": "鹰击-18 反舰导弹",
+   "note": "亚超结合：巡航亚音速、末段 3 马赫突防",
+   "pk": 0.7,
+   "range_max": 7.0,
+   "range_min": 1.2,
+   "real_range_km": "540 km",
+   "speed": 9.0,
+   "targets": [
+    "sea",
+    "land",
+    "infra"
+   ],
+   "vs_facility": true
+  },
+  {
+   "ammo": 4,
+   "damage": 80,
+   "evasion": 0.45,
+   "guidance": "radar_active",
+   "id": "yj83k",
+   "kind": "asm",
+   "max_salvo": 2,
+   "name": "鹰击-83K 空射反舰导弹",
+   "note": "歼-16/轰-6 的标准反舰挂载",
+   "pk": 0.66,
+   "range_max": 5.0,
+   "range_min": 1.0,
+   "real_range_km": "250 km",
+   "speed": 8.0,
+   "targets": [
+    "sea",
+    "infra"
+   ],
+   "vs_facility": true
+  },
+  {
+   "ammo": 6,
+   "damage": 74,
+   "evasion": 0.4,
+   "guidance": "radar_active",
+   "id": "yj83",
+   "kind": "asm",
+   "max_salvo": 2,
+   "name": "鹰击-83 舰舰导弹",
+   "note": "护卫舰主力反舰武器",
+   "pk": 0.64,
+   "range_max": 4.5,
+   "range_min": 1.0,
+   "real_range_km": "180 km",
+   "speed": 8.0,
+   "targets": [
+    "sea",
+    "infra"
+   ],
+   "vs_facility": true
+  },
+  {
+   "ammo": 4,
+   "damage": 86,
+   "guidance": "radar_active",
+   "id": "hhq9b",
+   "kind": "sam",
+   "max_salvo": 2,
+   "name": "海红旗-9B 舰空导弹",
+   "note": "区域防空，兼顾末段反导",
+   "pk": 0.72,
+   "range_max": 8.0,
+   "range_min": 1.0,
+   "real_range_km": "200 km",
+   "speed": 9.0,
+   "targets": [
+    "air"
+   ]
+  },
+  {
+   "ammo": 4,
+   "damage": 62,
+   "guidance": "radar_active",
+   "id": "hhq16",
+   "kind": "sam",
+   "max_salvo": 2,
+   "name": "海红旗-16 舰空导弹",
+   "note": "中程点防御，拦截掠海目标",
+   "pk": 0.64,
+   "range_max": 3.6,
+   "range_min": 0.8,
+   "real_range_km": "40 km",
+   "speed": 8.0,
+   "targets": [
+    "air"
+   ]
+  },
+  {
+   "ammo": 8,
+   "damage": 46,
+   "guidance": "radar_semi",
+   "id": "hpj45_130",
+   "kind": "gun",
+   "max_salvo": 3,
+   "name": "H/PJ-45 130mm 舰炮",
+   "needs_los": true,
+   "note": "对海对陆两用，可执行岸轰",
+   "pk": 0.44,
+   "range_max": 1.4,
+   "range_min": 0.2,
+   "real_range_km": "30 km",
+   "speed": 10.0,
+   "targets": [
+    "sea",
+    "land",
+    "infra"
+   ],
+   "vs_facility": true
+  },
+  {
+   "ammo": 2,
+   "damage": 125,
+   "evasion": 0.88,
+   "guidance": "gps_ins",
+   "hypersonic": true,
+   "id": "df17",
+   "kind": "land_attack",
+   "max_salvo": 2,
+   "name": "东风-17 高超声速滑翔弹",
+   "note": "乘波体滑翔弹道，可打击机场与指挥所",
+   "pk": 0.66,
+   "range_max": 12.0,
+   "range_min": 3.0,
+   "real_range_km": "1800-2500 km",
+   "speed": 14.0,
+   "targets": [
+    "land",
+    "infra"
+   ],
+   "vs_facility": true
+  },
+  {
+   "ammo": 4,
+   "damage": 92,
+   "guidance": "gps_ins",
+   "id": "ls6",
+   "kind": "bomb",
+   "max_salvo": 2,
+   "name": "雷石-6 滑翔制导炸弹",
+   "note": "防区外投放，低成本高精度",
+   "pk": 0.74,
+   "range_max": 3.0,
+   "range_min": 0.5,
+   "real_range_km": "60 km",
+   "speed": 6.0,
+   "targets": [
+    "land",
+    "infra"
+   ],
+   "vs_facility": true
+  },
+  {
+   "ammo": 2,
+   "damage": 110,
+   "evasion": 0.55,
+   "guidance": "radar_active",
+   "id": "agm158c",
+   "kind": "asm",
+   "max_salvo": 2,
+   "name": "AGM-158C LRASM 隐身反舰导弹",
+   "note": "低可探测外形 + 自主目标识别，可在防空圈外发射",
+   "pk": 0.72,
+   "range_max": 8.0,
+   "range_min": 1.5,
+   "real_range_km": "560 km",
+   "speed": 7.0,
+   "stealth": 0.75,
+   "targets": [
+    "sea",
+    "land",
+    "infra"
+   ],
+   "vs_facility": true
+  },
+  {
+   "ammo": 2,
+   "anti_fort": 1,
+   "damage": 105,
+   "evasion": 0.5,
+   "guidance": "gps_ins",
+   "id": "jassm_er",
+   "kind": "land_attack",
+   "max_salvo": 2,
+   "name": "AGM-158B JASSM-ER 隐身巡航导弹",
+   "note": "隐身突防巡航导弹，专打纵深高价值目标",
+   "pk": 0.7,
+   "range_max": 10.0,
+   "range_min": 2.0,
+   "real_range_km": "900 km",
+   "speed": 6.0,
+   "stealth": 0.8,
+   "targets": [
+    "land",
+    "infra"
+   ],
+   "vs_facility": true
+  },
+  {
+   "ammo": 1,
+   "ballistic": true,
+   "damage": 150,
+   "evasion": 0.75,
+   "guidance": "radar_active",
+   "id": "df26",
+   "interceptable": true,
+   "kind": "asm",
+   "max_salvo": 1,
+   "name": "东风-26 中远程弹道导弹",
+   "note": "反舰弹道导弹：末段灌顶攻击，现役舰空导弹难以拦截",
+   "pk": 0.62,
+   "range_max": 13.0,
+   "range_min": 3.0,
+   "real_range_km": "4000 km",
+   "speed": 10.0,
+   "targets": [
+    "sea",
+    "land",
+    "infra"
+   ],
+   "vs_facility": true
+  },
+  {
+   "ammo": 1,
+   "ballistic": true,
+   "damage": 320,
+   "evasion": 0.9,
+   "guidance": "gps_ins",
+   "hypersonic": true,
+   "id": "df41",
+   "interceptable": false,
+   "kind": "land_attack",
+   "max_salvo": 1,
+   "min_detection": "classified",
+   "name": "东风-41 洲际弹道导弹",
+   "note": "战略级打击：装订坐标后场外发射，无法被战术防空拦截",
+   "pk": 0.78,
+   "range_max": 20.0,
+   "range_min": 6.0,
+   "real_range_km": "12000 km",
+   "speed": 16.0,
+   "strategic": true,
+   "targets": [
+    "land",
+    "infra"
+   ],
+   "vs_facility": true
+  },
+  {
+   "ammo": 10,
+   "damage": 30,
+   "guidance": "radar_active",
+   "id": "ciws_1130",
+   "kind": "ciws",
+   "max_salvo": 1,
+   "name": "H/PJ-11 11 管 30mm 近防炮",
+   "note": "每分钟万发，末段硬杀伤反舰导弹",
+   "pk": 0.62,
+   "range_max": 1.5,
+   "range_min": 0.2,
+   "real_range_km": "3 km",
+   "speed": 10.0,
+   "targets": [
+    "air"
+   ]
+  },
+  {
+   "ammo": 10,
+   "damage": 28,
+   "guidance": "radar_active",
+   "id": "ciws_phalanx",
+   "kind": "ciws",
+   "max_salvo": 1,
+   "name": "Mk15 密集阵近防炮",
+   "note": "最后一道硬杀伤，对超音速目标窗口很短",
+   "pk": 0.58,
+   "range_max": 1.4,
+   "range_min": 0.2,
+   "real_range_km": "2 km",
+   "speed": 10.0,
+   "targets": [
+    "air"
+   ]
+  },
+  {
+   "ammo": 8,
+   "damage": 26,
+   "guidance": "radar_active",
+   "id": "ciws_ak630",
+   "kind": "ciws",
+   "max_salvo": 1,
+   "name": "AK-630 六管 30mm 近防炮",
+   "note": "俄系舰艇标准近防武器",
+   "pk": 0.55,
+   "range_max": 1.2,
+   "range_min": 0.2,
+   "real_range_km": "2 km",
+   "speed": 10.0,
+   "targets": [
+    "air"
+   ]
+  },
+  {
+   "ammo": 8,
+   "damage": 55,
+   "guidance": "radar_active",
+   "id": "hq17_missile",
+   "interceptable": false,
+   "kind": "sam",
+   "max_salvo": 2,
+   "name": "红旗-17A 拦截弹",
+   "note": "野战近程防空，随伴装甲集群",
+   "pk": 0.66,
+   "range_max": 2.5,
+   "range_min": 0.5,
+   "real_range_km": "15 km",
+   "speed": 9.0,
+   "targets": [
+    "air"
+   ]
+  },
+  {
+   "ammo": 3,
+   "anti_fort": 2,
+   "damage": 62,
+   "guidance": "optical",
+   "id": "pf98",
+   "kind": "atgm",
+   "max_salvo": 2,
+   "name": "98 式 120mm 火箭筒",
+   "note": "步兵攻坚/破障：对工事与轻装甲特别有效",
+   "pk": 0.52,
+   "range_max": 1.2,
+   "range_min": 0.2,
+   "real_range_km": "800 m",
+   "speed": 10.0,
+   "targets": [
+    "land",
+    "infra"
+   ],
+   "vs_facility": false
+  },
+  {
+   "ammo": 8,
+   "damage": 95,
+   "guidance": "laser",
+   "id": "agm114",
+   "kind": "atgm",
+   "max_salvo": 2,
+   "name": "AGM-114B 地狱火反坦克导弹",
+   "needs_los": false,
+   "note": "AH-64D 的主火力，可猎杀装甲集群",
+   "pk": 0.82,
+   "range_max": 1.0,
+   "range_min": 0.3,
+   "real_range_km": "8 km（激光驾束）",
+   "speed": 12.0,
+   "targets": [
+    "land",
+    "infra"
+   ],
+   "vs_facility": false
+  },
+  {
+   "ammo": 38,
+   "damage": 40,
+   "guidance": "optical",
+   "id": "hyd70",
+   "kind": "mlrs",
+   "max_salvo": 4,
+   "name": "M240 70mm 火箭弹巢",
+   "needs_los": false,
+   "note": "覆盖面广的压制火力，对阵地与工事有效",
+   "pk": 0.6,
+   "range_max": 1.0,
+   "range_min": 0.3,
+   "real_range_km": "4.5 km（火箭巢）",
+   "speed": 9.0,
+   "targets": [
+    "land",
+    "infra"
+   ]
+  },
+  {
+   "ammo": 4,
+   "damage": 70.0,
+   "guidance": "sonar",
+   "id": "mk_torpedo",
+   "kind": "torpedo",
+   "max_salvo": 2,
+   "name": "Mk 54 鱼雷",
+   "needs_los": false,
+   "note": "反潜直升机的主要杀伤手段",
+   "pk": 0.75,
+   "range_max": 1.0,
+   "range_min": 0.3,
+   "real_range_km": "3 km（声呐制导）",
+   "speed": 5.0,
+   "targets": [
+    "sea",
+    "sub"
+   ]
+  },
+  {
+   "ammo": 16,
+   "damage": 70,
+   "guidance": "radar_active",
+   "id": "essm",
+   "kind": "sam",
+   "max_salvo": 4,
+   "name": "ESSM 改进型海麻雀",
+   "needs_los": false,
+   "note": "既打巡航导弹也能打弹道导弹，兼作反导",
+   "pk": 0.8,
+   "range_max": 3.5,
+   "range_min": 0.4,
+   "real_range_km": "160 km（实际射程远超图上格数）",
+   "speed": 10.0,
+   "targets": [
+    "air"
+   ]
+  },
+  {
+   "ammo": 4,
+   "damage": 105,
+   "guidance": "radar_active",
+   "id": "harpoon",
+   "kind": "land_attack",
+   "max_salvo": 2,
+   "name": "AGM-84 鱼叉反舰导弹",
+   "needs_los": false,
+   "note": "MQ-9 挂载鱼叉即成反舰平台",
+   "pk": 0.78,
+   "range_max": 9.0,
+   "range_min": 0.5,
+   "real_range_km": "240 km（舰载 / 直升机 / 无人机）",
+   "speed": 14.0,
+   "targets": [
+    "sea"
+   ]
+  },
+  {
+   "ammo": 12,
+   "ciws": true,
+   "damage": 22,
+   "guidance": "optical",
+   "id": "shorad_gun",
+   "kind": "gun",
+   "max_salvo": 3,
+   "name": "M242 25mm 链式炮",
+   "needs_los": true,
+   "note": "近程防空反步兵的神枪，泼洒弹幕",
+   "pk": 0.45,
+   "range_max": 1.6,
+   "range_min": 0.2,
+   "real_range_km": "2 km（有效 1.5 km）",
+   "speed": 8.0,
+   "targets": [
+    "land",
+    "infra",
+    "air"
+   ]
+  }
+ ]
 }

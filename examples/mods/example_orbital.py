@@ -103,7 +103,7 @@ def _recharge_energy(state, turn: int) -> None:
         wid = "orbital_laser"
         cap = 0
         for w in u.template.weapons:
-            if w.ref == wid:
+            if getattr(w, "id", "") == wid:   # K4：Weapon 只有 .id，没有 .ref
                 cap = w.ammo
                 break
         if cap and u.ammo.get(wid, 0) < cap:

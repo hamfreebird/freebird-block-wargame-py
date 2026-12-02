@@ -169,6 +169,16 @@ class AIPlanner:
                 return AIAction("decoy", unit.uid, tile=spot, decoy_kind=kind,
                                 note=f"{unit.name} 投放{rules.DECOY_LABELS.get(kind, kind)}")
 
+        # C3（第九轮）：烟幕必须先于开火判定。此前放在 _best_shot 之后，
+        # 而炮兵每回合只有 1 次 shots_left，_best_shot 先命中目标就用光了，
+        # _smoke_action 第一行就返回 None —— 实测四图 fire_smoke=0。
+        # 烟幕本身要消耗发射次数，所以它必须比"打一发"先决定。
+        if unit.uid not in self.smoke_done:
+            act = self._smoke_action(state, unit)
+            if act is not None:
+                self.smoke_done.add(unit.uid)
+                return act
+
         desperate = (unit.domain is Domain.AIR and unit.fuel < 0.40
                      and rules.service_tile(state, unit) is None)
         if unit.shots_left > 0 and unit.has_ammo() and not desperate:
@@ -191,13 +201,6 @@ class AIPlanner:
                     "strike", unit.uid, weapon_id=weapon.id, tile=(tile.x, tile.y),
                     note=f"{unit.name} 打击 {tile.facility.label}({tile.x},{tile.y})",
                 )
-
-        # 炮兵施放烟幕：掩护受威胁的己方要点（每单位每回合至多一次）
-        if unit.uid not in self.smoke_done:
-            act = self._smoke_action(state, unit)
-            if act is not None:
-                self.smoke_done.add(unit.uid)
-                return act
 
         # 火力准备：间瞄火力对已识别但打不着的目标登记射界
         prep = self._fire_mission_action(state, unit)
@@ -364,6 +367,13 @@ class AIPlanner:
                 # 敌方据点的守卫、能压制我方的防空。
                 # 否则 AI 会把弹药浪费在无关紧要的目标上。
                 val += tactics.strike_priority(state, self.side, enemy) * 0.9
+                # C2（第九轮）：received order 的 priority_class 此前只写不读，
+                # 上级下达"优先打防空/雷达"对下级没有任何影响。这里让它在
+                # 估值里生效——AI 的指挥链因此真正有作用。
+                _ord = getattr(unit, "order", None)
+                if _ord is not None and getattr(_ord, "turns_left", 0) > 0 \
+                        and getattr(_ord, "priority_class", "") == enemy.template.unit_class.value:
+                    val *= 1.5
                 # 指挥官把某一类目标列为优先：同类目标的估值整体上浮。
                 # 用乘数不用加数——加数会被「目标造价 / 血量」这些大项淹掉。
                 if self.dir.focus and enemy.template.unit_class.value in self.dir.focus:

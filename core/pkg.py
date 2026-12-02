@@ -34,6 +34,10 @@ from .version import GAME_VERSION, compat_note
 
 PACKAGE_FORMAT = "bwscn"
 PACKAGE_VERSION = 2
+
+#: K7（第九轮）：单个想定文件的上限。此前 z.open().read() 全量入内存，
+#: 一个高压缩比的恶意包可以撑爆内存（实测 20MB 地图包无任何提示）。
+MAX_ENTRY_BYTES = 32 * 1024 * 1024
 PACKAGE_SUFFIX = ".bwscn"
 
 
@@ -300,8 +304,15 @@ def import_package(path: str, maps_target: str, armory_path: str,
                 cand = arc if arc in names else f"maps/{os.path.basename(arc)}"
                 if cand not in names:
                     raise PackageError(f"清单声明的地图 '{arc}' 不在包内")
+                info = z.getinfo(cand)
+                if info.file_size > MAX_ENTRY_BYTES:
+                    raise PackageError(
+                        f"想定包内文件过大（{info.file_size} 字节，上限 "
+                        f"{MAX_ENTRY_BYTES}）：{cand}")
                 with z.open(cand) as f:
-                    data = f.read()
+                    data = f.read(MAX_ENTRY_BYTES + 1)
+                if len(data) > MAX_ENTRY_BYTES:
+                    raise PackageError(f"想定包内文件解压后超限：{cand}")
                 _verify(manifest, cand, data)
                 _validate_map_blob(data, os.path.basename(cand))
                 payloads.append((os.path.basename(cand), data))

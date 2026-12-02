@@ -195,11 +195,16 @@ class GameState:
         except Exception as exc:
             self.events = []
             self.log_message(None, f"想定事件解析失败：{exc}", "system")
+        # K6（第九轮）：宽松模式——坏规则记进 rule_errors 并跳过，
+        # 其余规则照常生效。此前一条写错就清空全部规则。
+        self.rule_errors: list[str] = []
         try:
-            self.rules = parse_rules(scenario.raw.get("rules"))
+            self.rules = parse_rules(scenario.raw.get("rules"), self.rule_errors)
         except Exception as exc:
             self.rules = []
-            self.log_message(None, f"想定规则解析失败：{exc}", "system")
+            self.rule_errors.append(str(exc))
+        for _err in self.rule_errors:
+            self.log_message(None, f"想定规则已跳过：{_err}", "system")
 
         self._init_gps()
         self.env_track = EnvironmentTrack.from_scenario(scenario)
@@ -650,6 +655,11 @@ class GameState:
         attacker.revealed_until = self.turn_count + 1
 
         flight = max(1, math.ceil(prof.distance / max(0.5, weapon.speed)))
+        # C1（第九轮）：弹道弹必须有在飞阶段。此前 距离<=速度 就直击，
+        # 而伊斯坎德尔(6格)/匕首(7格) 射程小于速度，flight 恒为 1 ——
+        # 中段反导与上升段拦截在主推图上永远不可达（实测 0 次）。
+        if weapon.ballistic:
+            flight = max(2, flight)
         if flight <= 1:
             res = self._impact(attacker, target, weapon, salvo=n, prof=prof)
             self.mods.fire(_mods.EV_AFTER_FIRE, self, attacker, target, weapon, res)

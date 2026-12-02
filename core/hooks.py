@@ -299,8 +299,14 @@ class Rule:
         return self.name or self.id or "规则"
 
 
-def parse_rules(raw: Any) -> list[Rule]:
-    """从想定 JSON 解析规则列表。"""
+def parse_rules(raw: Any, errors: list[str] | None = None) -> list[Rule]:
+    """从想定 JSON 解析规则列表。
+
+    `errors`（第九轮 K6）：传入列表时，坏规则记进 `errors` 并跳过，
+    其余规则照常生效；不传则保持"遇到坏规则立即抛错"的严格模式
+    （便于作者在 `--check` 时发现拼写错误）。引擎用宽松模式，
+    避免"3 条规则里 1 条写错 → 场上 0 条生效"。
+    """
     if raw is None:
         return []
     if not isinstance(raw, list):
@@ -310,7 +316,10 @@ def parse_rules(raw: Any) -> list[Rule]:
         try:
             out.append(Rule.parse(item, f"rules[{i}]."))
         except RuleError as exc:
-            raise RuleError(str(exc)) from None
+            if errors is None:
+                raise
+            errors.append(str(exc))
+            continue
     return out
 
 
