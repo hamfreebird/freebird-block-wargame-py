@@ -25,7 +25,7 @@ def register(api):
     # -- 1. 传感器：激光照射器（近距高精度的"眼睛"）------------------
     api.add_sensor({
         "id": "laser_designator",
-        "kind": "eo",              # 光电传感器
+        "kind": "optical",         # 光电传感器（SensorKind 取值，K3）
         "range": 6.0,
         "strength": 1.4,           # 识别精度高于普通光电
         "counter_stealth": 0.3,    # 对隐身目标有一定发现力
@@ -36,7 +36,9 @@ def register(api):
     api.add_weapon({
         "id": "laser_pod",
         "name": "机载激光吊舱",
-        "kind": "laser",
+        # K3：WeaponKind 没有 laser（laser 属于 Guidance）。用 gun + 激光制导。
+        "kind": "gun",
+        "guidance": "laser",
         "domain": "air",           # 只能由空中单位挂载
         "min_range": 1.0,
         "range": 5.0,
@@ -90,10 +92,12 @@ def register(api):
     # -- 7. 规则钩子：激光打无装甲目标伤害更高 ------------------------
     def laser_bonus(state, attacker, target, weapon, damage):
         """激光对轻型目标加成，对装甲目标反而减益。"""
-        if weapon is None or getattr(weapon, "kind", "") != "laser":
+        # K3：判据是"激光制导"而不是 kind（kind 已改为 gun）；
+        # unit_class 是枚举，.name 是大写（INFANTRY），原比较永不成立。
+        if weapon is None or getattr(getattr(weapon, "guidance", ""), "name", "") != "LASER":
             return None
         cls = getattr(getattr(target, "template", None), "unit_class", None)
-        name = getattr(cls, "name", "")
+        name = getattr(cls, "name", "").lower()
         if name in ("infantry", "light_armor"):
             return damage * 1.4
         if name in ("main_battle_tank", "fortress"):

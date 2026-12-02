@@ -3959,22 +3959,6 @@ class App:
         else:
             self.set_status(tr("ui.st.command_failed_fmt") % (msg,), 4)
 
-    def issue_hold_order(self) -> None:
-        """下达固守指令：下级单位不再前出。"""
-        u = self.state.selected_unit()
-        if u is None:
-            return
-        ok, msg = self.state.issue_order(u, "hold")
-        self.set_status(msg if ok else tr("ui.st.command_failed_fmt") % (msg,), 4)
-
-    def issue_priority_order(self, cls: str) -> None:
-        """下达优先目标指令：下级优先打击某类目标。"""
-        u = self.state.selected_unit()
-        if u is None:
-            return
-        ok, msg = self.state.issue_order(u, "priority", priority_class=cls)
-        self.set_status(msg if ok else tr("ui.st.command_failed_fmt") % (msg,), 4)
-
     def _place_prepare_fire(self, pos: tuple[int, int]) -> None:
         u = self.state.selected_unit()
         self.prepare_mode = False

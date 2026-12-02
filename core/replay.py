@@ -265,12 +265,26 @@ class ReplayFile:
         embedded = data.get("scenario_data")
         if embedded is not None and not isinstance(embedded, dict):
             embedded = None
+        # K2（第九轮）：seed/version 直接 int()，坏档抛 ValueError 而不是
+        # ReplayError；UI 那层的 try 只包读取，ValueError 会一路冒到主循环
+        # 顶层 except 直接退程序。这里统一翻译成 ReplayError。
+        try:
+            _seed = int(data.get("seed", 0))
+            _version = int(data.get("version", 1))
+        except (TypeError, ValueError) as exc:
+            raise ReplayError(f"回放字段格式错误：{exc}") from None
+        _side = str(data.get("player_side", "BLUE"))
+        if _side not in {s.value for s in Side}:
+            raise ReplayError(f"回放阵营字段无效：{_side!r}")
+        _cmds = data.get("commands") or []
+        if not isinstance(_cmds, list) or not all(isinstance(c, dict) for c in _cmds):
+            raise ReplayError("回放命令流格式错误：应为对象数组")
         return ReplayFile(
             scenario=str(data.get("scenario", "")),
-            seed=int(data.get("seed", 0)),
-            player_side=str(data.get("player_side", "BLUE")),
-            commands=list(data.get("commands") or []),
-            version=int(data.get("version", 1)),
+            seed=_seed,
+            player_side=_side,
+            commands=list(_cmds),
+            version=_version,
             note=str(data.get("note", "")),
             kind=str(data.get("kind", KIND_MATCH)),
             game_version=str(data.get("game_version", "")),
@@ -332,8 +346,6 @@ class ReplayFile:
         优先级：**内容一致**的本地文件 → 内嵌想定 → 同名的本地文件（带告警）。
         只按文件名匹配是危险的：同名不同版的想定会让回放演出另一局。
         """
-        from .pkg import sha256_file
-
         name = os.path.basename(self.scenario or "")
         if not name:
             raise ReplayError("回放没有记录想定名称")
@@ -350,9 +362,14 @@ class ReplayFile:
         if found is not None:
             if not self.scenario_sha256:
                 return found, ""
+            # K1（第九轮）：此前用文件**原始字节**哈希比对，而嵌入时存的是
+            # **规范化 JSON** 哈希（_sha256_json），两者永不相等——实测
+            # training_ground 为 10a03ecd… vs a5a68d26…，每条回放都误报
+            # "想定不一致"并往想定目录写副本。改成同算法比较。
             try:
-                same = sha256_file(found) == self.scenario_sha256
-            except OSError:
+                with open(found, "r", encoding="utf-8") as f:
+                    same = _sha256_json(json.load(f)) == self.scenario_sha256
+            except (OSError, json.JSONDecodeError):
                 same = False
             if same:
                 return found, ""

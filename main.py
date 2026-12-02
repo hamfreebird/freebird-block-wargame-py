@@ -86,8 +86,30 @@ def check_data() -> int:
         return 1
     if total_errors:
         print(f"\n合计 {total_errors} 个错误")
+        # K9（第九轮）：SDK.md 写着 --check 会校验模组注册，但此前完全没做，
+        # 导致官方示例模组注入失败长期没被发现。这里补上。
+        _check_mods()
         return 1
+    _check_mods()
     return 0
+
+
+def _check_mods() -> None:
+    """加载 mods/ 并打印注册结果（K9）。"""
+    try:
+        from core.mods import ModRegistry
+        from core.paths import data_root
+        import os as _os
+        mod_dir = _os.path.join(data_root(), "mods")
+        if not _os.path.isdir(mod_dir) or not _os.listdir(mod_dir):
+            return
+        reg = ModRegistry()
+        reg.load_all(mod_dir)
+        print(f"\n模组：已加载 {len(reg.mods)} 个")
+        for e in reg.errors[:10]:
+            print(f"  [模组错误] {e}")
+    except Exception as exc:          # 模组问题不应让 --check 崩
+        print(f"  [模组检查失败] {exc}")
 
 
 def audit_armory(armory) -> list[str]:

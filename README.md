@@ -3,7 +3,7 @@
 <img src="assets/icon/icon_256.png" align="right" width="128" alt="方块兵棋图标">
 
 [![CI](https://github.com/hamfreebird/freebird-block-wargame-py/actions/workflows/ci.yml/badge.svg)](https://github.com/hamfreebird/freebird-block-wargame-py/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v3.5.8-blue)](https://github.com/hamfreebird/freebird-block-wargame-py/releases)
+[![Release](https://img.shields.io/badge/release-v3.5.9-blue)](https://github.com/hamfreebird/freebird-block-wargame-py/releases)
 [![Contributors](https://img.shields.io/badge/contributors-hamfreebird-orange)](https://github.com/hamfreebird)
 
 基于 **Python + pygame** 的回合制现代联合作战推演。地图为 n×n 方块战场，每格承载海拔、地形、
@@ -271,6 +271,7 @@ powershell packaging/build_windows.ps1   # 生成 Windows 安装包
 - **v3.5.6**（已发布）—— 第六轮审计 29 条清零：震动幅度修正 · 三处假修复复位 · 规则显示口径统一 · 缓存治理
 - **v3.5.7**（已发布）—— 第七轮审计 23 条修复：结算隐形菜单 · 战役状态崩溃 · 6 语言漏翻 · 文本溢出 · 键盘断点 · 对比度
 - **v3.5.8**（已发布）—— 第八轮审计 12 条实施：AI 空军返场 · 同格容量 · 目标估值折损 · 补给回撤 · 诱饵接线 · 术语与小数点
+- **v3.5.9**（已发布）—— 第九轮审计 25 条实施：中段反导可达 · 烟幕优先级 · 卫星过顶 · 回放指纹 · 示例模组 · 数据笔误
 
 ---
 
