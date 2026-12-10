@@ -1707,16 +1707,18 @@ class App:
         self.show_campaign_menu = False
         self.ai_timer = 0.0
         self.status = ""
+        self._layout_game()
+        # T1（第十轮）：必须先选中开局单位，再创建教学引导机。
+        # 原顺序是 build_tutorial → _select_first_unit，后者投递的
+        # select_unit 事件让第 1 步在玩家尚未操作时就自动完成。
+        self._select_first_unit()
         # 教学引导：仅当想定真的带教学脚本时才启用。
-        # build_tutorial 对普通想定返回 None —— 教学不是所有想定的默认行为。
         self.tutorial = build_tutorial(scenario.raw)
         self.tutorial_visible = self.tutorial is not None
         if self.tutorial_visible and self.tutorial.current is not None:
             self.state.log_message(
                 None, tr("ui.log.tutorial_start_fmt") % (self.tutorial.current.title,),
                 "tutorial")
-        self._layout_game()
-        self._select_first_unit()
         # 作战简报：开局前先给玩家看敌情与胜利条件
         self.briefing = build_briefing(self.state)
         self.show_briefing = True
@@ -2176,6 +2178,14 @@ class App:
         y = max(0, min(st.map.height - 1, y))
         self.cursor = (x, y)
         self._ensure_cursor_visible()
+        # T2（第十轮）：键盘光标移到已识别敌人上时，等价于鼠标悬停。
+        # 此前 hover_enemy 只由鼠标位置计算，纯键盘玩家在教学第 2 步
+        # 无法推进——第七/八轮补的键盘导航在教学里完全失效。
+        here = st.units_at(x, y)
+        if any(u.side is not st.player_side
+               and st.known_level(st.player_side, u).level >= Detection.CONTACT.level
+               for u in here):
+            self._tutorial_note("hover_enemy")
 
     def _ensure_cursor_visible(self) -> None:
         """光标接近地图视窗边缘时自动滚屏，始终保持在视野内。
@@ -2796,6 +2806,16 @@ class App:
             self._skip_tutorial()
             return
 
+        # U1：缩略图点击 = 跳转视窗，而不是发出移动指令
+        mm = getattr(self, "_minimap_rect", None)
+        if mm is not None and mm.collidepoint(pos):
+            gx = int((pos[0] - mm.x) / max(1, mm.width) * st.map.width)
+            gy = int((pos[1] - mm.y) / max(1, mm.height) * st.map.height)
+            gx = max(0, min(st.map.width - 1, gx))
+            gy = max(0, min(st.map.height - 1, gy))
+            self.bring_into_view(gx, gy)
+            return
+
         # 侧栏
         side_x = self.w - side_w()
         if pos[0] >= side_x:
@@ -3226,7 +3246,13 @@ class App:
         mv = self.mapview
         w = min(660, mv.rect.width - 40)
         x = mv.rect.x + (mv.rect.width - w) // 2
-        lines = T.wrap_text(step.body, 11, w - 30)
+        # T4（第十轮）：键位可配置，文案不再写死"空格"。
+        body = step.body
+        if "{end_turn}" in body:
+            from .keymap import key_label
+            body = body.replace("{end_turn}",
+                                key_label(self.cfg.key_for("end_turn")))
+        lines = T.wrap_text(body, 11, w - 30)
         h = 40 + len(lines) * 16
         r = pygame.Rect(x, mv.rect.y + 8, w, h)
         surf = pygame.Surface(r.size, pygame.SRCALPHA)
@@ -3547,6 +3573,9 @@ class App:
         mm_size = max(96, min(164, min(mv.rect.width, mv.rect.height) // 5))
         mm = pygame.Rect(mv.rect.right - mm_size - 12, mv.rect.bottom - mm_size - 12,
                          mm_size, mm_size)
+        # U1（第十轮）：登记缩略图矩形。此前点击缩略图会落到地图分支，
+        # 弹出"无法抵达该位置"并把光标跳到随机格。
+        self._minimap_rect = mm
         T.panel(s, mm.inflate(10, 10), T.PANEL_SUNK, T.BORDER, radius=4)
         mv.draw_minimap(s, mm)
         T.draw_text(s, tr("ui.battlefield_situation"), (mm.x, mm.y - 15), 11, T.TEXT_FAINT)

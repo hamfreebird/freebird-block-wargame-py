@@ -138,7 +138,10 @@ def run(map_name: str, turns: int) -> Checker:
     _dice.reset_counters()
     path = os.path.join(ROOT, "data", "maps", f"{map_name}.json")
     sc = load_scenario(path, ARMORY)
-    st = GameState(sc, Side.BLUE)
+    # L1（第十轮）：此前不传 seed，GameState 用 SystemRandom 取熵，
+    # 每次 diag 跑的是不同对局——实测两次 seed 1375697227 / 1459561233。
+    # run_sim 在 v3.4.2 已修，这里补上，与 --sim 对齐。
+    st = GameState(sc, Side.BLUE, seed=1234)
 
     # 挂钩 fire，检查友军误伤与次数
     orig_fire = GameState.fire

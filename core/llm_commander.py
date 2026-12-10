@@ -206,9 +206,14 @@ def build_prompt(state: "GameState", side: Side) -> tuple[str, str, dict]:
                 if u.alive and state.known_level(side, u) is not Detection.NONE]
 
     objs = objective_map(state)
+    # L4（第十轮）：想定作者可控的 objective_name 此前原样进 prompt，
+    # 可夹带换行伪装成系统指令。过滤控制字符并用方括号标记为数据。
+    def _safe_label(raw: str) -> str:
+        return "".join(ch if ch.isprintable() else " " for ch in str(raw))[:60].strip()
+
     ctx = {
         "ids": {oid: (t.x, t.y) for oid, t in objs},
-        "names": {oid: (t.objective_name or oid) for oid, t in objs},
+        "names": {oid: _safe_label(t.objective_name or oid) for oid, t in objs},
         "classes": sorted({u.template.unit_class.value for u in known}),
     }
 
@@ -237,10 +242,10 @@ def build_prompt(state: "GameState", side: Side) -> tuple[str, str, dict]:
         near = sum(1 for e in seen_any
                    if rules.dist((e.x, e.y), (t.x, t.y)) <= 6.0)
         ed = min((rules.dist((e.x, e.y), (t.x, t.y)) for e in seen_any), default=99.0)
-        label = t.objective_name or ""
+        label = _safe_label(t.objective_name or "")
         lines.append(f"{oid} ({t.x},{t.y}) value{t.victory_points} {owner.lower()} "
                      f"dist {d:.0f} enemy {ed:.0f} near {near}"
-                     + (f" {label}" if label else ""))
+                     + (f" [{label}]" if label else ""))
         # 只把「值得投入主力」的点交给模型选：己方后方据点不参与。
         # 否则 1.7B 会挑一个离自己最近、价值最低的自家机场当主攻方向——
         # 从地形图上看它确实「近」，但那不叫主攻，叫原地转圈。
@@ -303,6 +308,10 @@ def _schema_for(ctx: dict) -> dict:
 
 def parse_directive(obj: dict, ctx: dict, model: str = "", turn: int = 0) -> Directive:
     """把模型输出校验成 ``Directive``。非法值就地修正，绝不抛异常。"""
+    # L3（第十轮）：此前非 dict 输入在 obj.get() 处抛 AttributeError，
+    # 靠 _run 的宽泛 except 兜底。入口就归一，保证函数自身契约成立。
+    if not isinstance(obj, dict):
+        obj = {}
     notes: list[str] = []
     stance = str(obj.get("stance", "")).strip().lower()
     if stance not in STANCE_TUNING:
