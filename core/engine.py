@@ -1970,9 +1970,16 @@ class GameState:
         self._ai_planner = AIPlanner(self, self.ai_side, directive=d)
         self.phase = "ai"
         if d is not None and getattr(d, "source", "") == "llm":
-            # 让玩家看得见 AI 在想什么——一个只在后台生效的「智能」等于没有
-            self.ai_last_directive[self.ai_side] = d
-            self.log_message(self.ai_side, d.describe(), "system")
+            # L2（第十轮）：中性决心与"不传决心"必须逐条等价。此前即使
+            # 全部字段中性，也会写 ai_last_directive 并多出 3 条战报，
+            # 改变下回合 prompt。只有非中性决心才对外可见。
+            _neutral = (getattr(d, "stance", "balanced") == "balanced"
+                        and not getattr(d, "focus", None)
+                        and not getattr(d, "main_effort", None)
+                        and not getattr(d, "reserve", None))
+            if not _neutral:
+                self.ai_last_directive[self.ai_side] = d
+                self.log_message(self.ai_side, d.describe(), "system")
         self.log_message(self.ai_side, f"{self.ai_side.label}开始行动", "system")
 
     def ai_pending(self) -> bool:

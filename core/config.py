@@ -171,6 +171,12 @@ class UserConfig:
         name = (key_name or "").strip().lower()
         if not name:
             return False
+        # U2（第十轮）：这些键在 _on_key 的缩放/帮助分支里提前 return，
+        # 绑定到其它动作会静默失效（实测 6 种组合）。此前 build_reverse
+        # 只是默默取 ALL_ACTIONS 靠前者，玩家完全看不到原因。
+        reserved = {"plus", "equals", "minus", "kp_plus", "kp_minus", "f1"}
+        if name in reserved and action not in ("zoom_in", "zoom_out", "help"):
+            return False
         self.bindings[action] = name
         return True
 

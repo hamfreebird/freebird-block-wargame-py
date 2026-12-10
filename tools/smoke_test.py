@@ -337,8 +337,9 @@ def main() -> int:
     _tut_units = {u.template.id for u in app.state.units_of(Side.BLUE)}
     check("mq9" in _tut_units, "教学：蓝方有空中单位（MQ-9）")
     check("ew_us" in _tut_units, "教学：蓝方有电子战单位")
-    # 开局自动选中了第一个单位，第 1 步应已推进
-    check(tut.index >= 1, f"教学步骤已自动推进（index={tut.index}）")
+    # T1（第十轮）：开局选单位在建教学之前，第 1 步必须等玩家主动操作。
+    # 旧断言期待自动推进到 1，那正是"玩家没看到提示就跳步"的缺陷。
+    check(tut.index == 0, f"教学第 1 步等待玩家操作（index={tut.index}）")
 
 
 
@@ -349,6 +350,8 @@ def main() -> int:
                   if st2.known_level(Side.BLUE, e) is not Detection.NONE), None)
     if enemy is not None:
         idx1 = tut.index
+        # 先完成第 1 步（玩家主动选单位），再投递悬停事件
+        app._tutorial_note("select_unit")
         app._tutorial_note("hover_enemy")
         check(tut.index > idx1, "教学步骤推进（悬停侦察）")
     else:
