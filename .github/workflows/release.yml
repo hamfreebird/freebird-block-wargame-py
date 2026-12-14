@@ -85,8 +85,14 @@ jobs:
         # 下载完整性。sha256sum 是 coreutils 标准工具，ubuntu runner 自带。
         run: |
           cd artifacts
-          sha256sum *.zip *.tar.gz *.pyz BlockWargame 2>/dev/null > sha256sums.txt || \
-            sha256sum * > sha256sums.txt
+          # download-artifact 会留下 release-ubuntu-latest/ 等子目录，
+          # sha256sum * 遇到目录会退出 1——只取顶层普通文件，且排除清单自身。
+          : > sha256sums.txt
+          for f in ./*; do
+            [ -f "$f" ] || continue
+            [ "$f" = "./sha256sums.txt" ] && continue
+            sha256sum "$f" >> sha256sums.txt
+          done
           cat sha256sums.txt
       - uses: softprops/action-gh-release@v2
         with:
