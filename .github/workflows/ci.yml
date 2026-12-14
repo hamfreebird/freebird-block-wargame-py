@@ -168,6 +168,11 @@ jobs:
         env:
           SDL_VIDEODRIVER: dummy
         run: python tools/balance_check.py
+      - name: 多种子胜率分布（B5 / 第十一轮）
+        # 3 种子 × 12 回合，约 3 分钟（海峡图占大头）。只报 warning 不失败。
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_balance_dist.py --seeds 3 --turns 12
 
       - name: 主题与教学自检（浅色适配 / 教学触发边界）
         env:
