@@ -3,7 +3,7 @@
 <img src="assets/icon/icon_256.png" align="right" width="128" alt="方块兵棋图标">
 
 [![CI](https://github.com/hamfreebird/freebird-block-wargame-py/actions/workflows/ci.yml/badge.svg)](https://github.com/hamfreebird/freebird-block-wargame-py/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v3.5.10-blue)](https://github.com/hamfreebird/freebird-block-wargame-py/releases)
+[![Release](https://img.shields.io/badge/release-v3.5.11-blue)](https://github.com/hamfreebird/freebird-block-wargame-py/releases)
 [![Contributors](https://img.shields.io/badge/contributors-hamfreebird-orange)](https://github.com/hamfreebird)
 
 基于 **Python + pygame** 的回合制现代联合作战推演。地图为 n×n 方块战场，每格承载海拔、地形、
@@ -20,6 +20,18 @@
 >
 > 🤖 **想让对手 AI 用本地大模型指挥？见 [`ai/README.md`](ai/README.md)** —— 可选功能，
 > 需要自己放一份 GGUF 权重；不开则完全是原来的规则 AI。
+
+---
+
+> ## ⚠️ 版本路线公告（2026-12-15）
+>
+> **v3.5.11 是 v3.5 系列的最后一个稳定更新。** 从 **v3.6.0** 起将引入
+> **破坏性更新（breaking changes）**——数据模型、存档格式、模组 SDK
+> 或命令流协议可能发生不兼容改动，旧版本存档 / 回放 / 第三方模组
+> **不保证**能在 v3.6 中直接使用。
+>
+> 需要长期稳定使用的场景，请停留在 **v3.5.11**；升级前请先备份
+> `saves/` 与自定义 `mods/`。v3.6 的具体变更清单将在发布前另行公布。
 
 ---
 

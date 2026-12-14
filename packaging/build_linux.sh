@@ -82,6 +82,11 @@ TARBALL="$DIST/$NAME-linux-x86_64.tar.gz"
 rm -f "$TARBALL"
 tar -czf "$TARBALL" -C "$STAGE" "$NAME"
 rm -rf "$STAGE"
+# R1（第十一轮）：PyInstaller 的 onefile 中转产物不能留在 dist——
+# release.yml 整目录上传，导致这个 30MB 裸 ELF 被当作第 5 个未文档化
+# 附件发布（用户下到它没有 run.sh / README / 图标）。已拷进 tarball，
+# 这里删掉中转件。
+rm -f "$BIN"
 
 # 可选：生成 AppImage（需要 appimagetool）
 if command -v appimagetool >/dev/null 2>&1; then

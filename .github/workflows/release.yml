@@ -78,6 +78,16 @@ jobs:
         run: |
           ls -lh artifacts/*/ || true
           cp -v artifacts/*/* artifacts/ 2>/dev/null || true
+      - name: 生成 SHA256 校验清单
+        # R2（第十一轮）：实测 gh release download 拉取 30MB linux 包时
+        # 曾因 CDN stream error 只收到 6.9MB。发布附件此前没有任何
+        # 校验值（core/pkg.py 的校验和只用于 .bwscn），用户无法验证
+        # 下载完整性。sha256sum 是 coreutils 标准工具，ubuntu runner 自带。
+        run: |
+          cd artifacts
+          sha256sum *.zip *.tar.gz *.pyz BlockWargame 2>/dev/null > sha256sums.txt || \
+            sha256sum * > sha256sums.txt
+          cat sha256sums.txt
       - uses: softprops/action-gh-release@v2
         with:
           # v3.4.4：workflow_run 下 github.ref 是默认分支，必须显式传 tag。

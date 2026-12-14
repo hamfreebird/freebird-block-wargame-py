@@ -66,6 +66,20 @@ def test_clean(sc) -> None:
 
 
 # --------------------------------------------------------------------------- #
+# 1b. 无目标点：无胜利条件的想定必须报 error（G1 / 第十一轮）
+# --------------------------------------------------------------------------- #
+def test_no_objectives(sc) -> None:
+    print("\n[1b] 无目标点")
+    bare = copy.deepcopy(sc)
+    bare.map.objectives.clear()
+    rep = validate_scenario(bare)
+    check(not rep.ok, "无目标点想定校验失败")
+    check(bool(codes(rep, "objective-none")), "报出 objective-none")
+    normal = validate_scenario(sc)
+    check(not codes(normal, "objective-none"), "正常想定不误报")
+
+
+# --------------------------------------------------------------------------- #
 # 2. 谁也打不到：缺整条打击链
 # --------------------------------------------------------------------------- #
 def test_no_cover(sc) -> None:
@@ -94,10 +108,16 @@ def test_no_cover(sc) -> None:
 def test_far_cover(sc) -> None:
     print("\n[3] 够不着 ≠ 不会打")
     s = copy.deepcopy(sc)
-    # 把所有单位塞到地图左上角，目标点保持在原位
-    for i, u in enumerate(s.units):
-        u.x, u.y = 1 + (i % 2), 1 + (i // 2) % 3
+    # 把所有单位塞到离目标点最远的角落，目标点保持在原位。
+    # G3/B2（第十一轮）：训练场目标点从 (6,8) 移到 (4,7) 后，
+    # 固定"左上角"距离不再够远，objective-cover-far 门禁不再触发——
+    # 是测试构造失效，不是门禁失效。按目标点动态选对角。
     obj = s.map.objectives[0]
+    w, h = s.map.width, s.map.height
+    far_x = 1 if obj.x > w // 2 else w - 2
+    far_y = 1 if obj.y > h // 2 else h - 2
+    for i, u in enumerate(s.units):
+        u.x, u.y = far_x - (i % 2), far_y - ((i // 2) % 3)
     rep = validate_scenario(s)
     far = [i for i in find(rep, "objective-cover-far")
            if i.x == obj.x and i.y == obj.y]

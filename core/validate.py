@@ -239,6 +239,13 @@ def _check_units(rep: ValidationReport, scenario) -> None:
 def _check_objectives(rep: ValidationReport, scenario) -> None:
     """目标点合理性与可达性。"""
     md = scenario.map
+    # G1（第十一轮）：此前对空 objectives 直接 for 循环跳过，校验报告
+    # 反而比正常图更"干净"（error=0 warn=0）。无目标点的对局没有胜利
+    # 条件，只能等回合上限判平局——必须拦住。
+    if not md.objectives:
+        rep.add("error", "objective-none",
+                "想定没有任何目标点，对局无胜利条件")
+        return
     for o in md.objectives:
         t = md.at(o.x, o.y)
         if t is None:

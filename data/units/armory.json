@@ -3670,8 +3670,8 @@
    "name": "东风-26 中远程弹道导弹",
    "note": "反舰弹道导弹：末段灌顶攻击，现役舰空导弹难以拦截",
    "pk": 0.62,
-   "range_max": 13.0,
-   "range_min": 3.0,
+   "range_max": 16.0,
+   "range_min": 5.0,
    "real_range_km": "4000 km",
    "speed": 10.0,
    "targets": [
