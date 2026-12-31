@@ -1307,3 +1307,50 @@ LLM 简报未泄漏任何未探测敌情；Job Object 强杀父进程后子进�
 
 ### 验收
 34+ 自检全绿；ruff 0 告警；check_scripts 0 问题；workflow 语法通过。
+
+---
+
+## v3.6.0 —— 协议与地基（破坏性更新）
+
+按 `AUDIT.md` 的 v3.6 → v3.7 计划完成 WP-1 … WP-10；v3.7（WP-11 … WP-15）待办。
+**破坏性更新**：升级前备份 `saves/` 与 `mods/`；迁移步骤见 `MIGRATION_v3.6.md`。
+
+### 协议（破坏性）
+- **存档 v7**：`SAVE_VERSION 6→7`，分区为 `{version, meta, state, log}`；
+  `meta` 供槽位列表直接展示；`log` 只保留尾部 150 条（`state.log_dropped` 计数）；
+  `6→7` 迁移链（v5 走 `5→6→7`，v1–v4 按 v5 入口）；v6 fixture rng 逐位一致、往返幂等
+- **回放 v4**：`REPLAY_VERSION 3→4`，新增 `format:"bwreplay"`、`turns`、
+  `turn_offsets`、`turn_hashes`（尾部损坏可定位回合）、`result`；
+  v3 及更早**断代**（加载即报可读 `ReplayError`）；新增 `tools/replay_v3_dump.py`
+- **模组 SDK 2.0**：`API_VERSION 1.1.0→2.0.0`；manifest `schema 2` + `api` 必填；
+  钩子改为事件对象 `handler(ev)`；生命周期 `on_load`/`on_unload`；
+  `add_*` 返回 id，重复 id/非法字段立即 `ModError`（带字段路径）；1.x 模组拒绝并提示迁移
+- **想定包 v3**：`PACKAGE_VERSION 2→3`，新增 `created_by`/`min_game_version`/
+  `replay_included`，可内嵌 v4 回放；v2 包仍导入想定，旧回放提示不可播
+
+### 内核与性能
+- 距离场缓存键去掉 `limit`；固定档位；预计算通行代价表与邻接表；
+  海面/潜艇剖面合并；空中场解析化；`_move_epoch` 只在工事变化时递增
+- 海峡 20 回合双 AI：**113.5 s → 21.7 s**，单步 p95 **137 → 57.9 ms**；
+  256×256 整帧 6.89 ms（≤16.7 ms 目标）
+
+### AI 与平衡
+- WP-6：两栖跨海目标加权/守军分摊、炮兵射界阵位；
+  海峡图调整部署（红海军步兵前置中央岛、蓝陆战队前置西岸门户并增派 1 支）；
+  海峡 20 种子 `fire` **0→264**
+- WP-7：`test_balance_dist --gate`（阈值 0.85）与 `--write-baseline`；
+  基线入库 `tools/balance_baseline.json`；屏障增派蓝方陆战队 + 西港 4、训练场目标 (5,8)
+- 20 种子结果：草原 6:12(2 平)、海峡 13:7、屏障 5:12(3 平)、训练场 11:9；
+  四图最高胜率 55–65%，全部低于 85% 阈值
+
+### 遗留与 CI
+- C10：接线 `resupply_needed`/`supply_status`，删 `AirDefenseNetwork.assign` 与 `SAT_PERIOD`
+- D10：`us_air` 6→4+2、`ru_air` 5→4+1 拆队
+- K5：规则未知字段收集 warning；`validate_scenario` 出 `rule-field`；修正训练场示例天气字段
+- K8：`test_bus` 补 CATALOGUE / HOOK_SIGNATURES 变异断言
+- WP-9：macOS 移出 PR 矩阵（独立 job，push/tag 才跑）；main push 跑 20 种子硬门禁
+
+### 文档与验收
+- 新增 `MIGRATION_v3.6.md`；`SDK.md` 2.0；README / GAME_GUIDE / AUDIT §11 更新
+- 35 自检全绿；`ruff` 0 告警；`diag 20` 零错误；`smoke_test` 通过；`--check` 通过
+- 四图 `--sim 20`：136:124 / 784:736 / 161:136 / 15:6

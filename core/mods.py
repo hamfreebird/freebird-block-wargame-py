@@ -43,6 +43,7 @@
 from __future__ import annotations
 
 import importlib.util
+import inspect
 import os
 import traceback
 from dataclasses import dataclass, field
@@ -91,8 +92,12 @@ HOOK_EVENTS = (
 
 #: **SDK API 版本**。任何不兼容的接口变更都必须递增它。
 #: 模组可在 manifest 里用 ``"api": ">=1.0.0,<2.0.0"`` 声明兼容范围。
-#: 1.1.0（v3.3）：新增五个通知型事件。纯增量——1.0.0 的模组不用改。
-API_VERSION = "1.1.0"
+#: 2.0.0（v3.6，破坏性）：钩子回调改为接收单个事件对象 ``handler(ev)``；
+#: manifest 要求 schema 2 且 api 必填；1.x 模组拒绝加载并给出迁移指引。
+API_VERSION = "2.0.0"
+
+#: 生命周期钩子（模块级函数，不是 api.on 订阅的事件）
+LIFECYCLE_HOOKS = ("on_load", "on_unload")
 
 #: 模组可以调用的公开 API（白名单）。
 #: 白名单之外的方法不算承诺——内部实现可随时调整。
@@ -105,19 +110,74 @@ PUBLIC_API = (
 #: 弃用清单：{方法名: (弃用版本, 移除版本, 说明)}
 DEPRECATED: dict[str, tuple[str, str, str]] = {}
 
-#: 各钩子的期望参数个数（用于自检与文档）
+#: 各钩子的 2.0 签名——统一为单个事件对象 ``(ev)``。
 HOOK_SIGNATURES = {
-    EV_BEFORE_FIRE: "(state, attacker, target, weapon)",
-    EV_AFTER_FIRE: "(state, attacker, target, weapon, result)",
-    EV_MODIFY_DAMAGE: "(state, attacker, target, weapon, damage)",
-    EV_TURN_START: "(state, turn)",
-    EV_UNIT_DESTROYED: "(state, unit)",
-    EV_TURN_END: "(state, turn)",
-    EV_UNIT_DAMAGED: "(state, unit, damage, by)",
-    EV_FACILITY_STRUCK: "(state, tile, damage, by)",
-    EV_FACILITY_CAPTURED: "(state, side, x, y, by)",
-    EV_OBJECTIVE_CAPTURED: "(state, side, x, y, by)",
+    EV_BEFORE_FIRE: "(ev)",
+    EV_AFTER_FIRE: "(ev)",
+    EV_MODIFY_DAMAGE: "(ev)",
+    EV_TURN_START: "(ev)",
+    EV_UNIT_DESTROYED: "(ev)",
+    EV_TURN_END: "(ev)",
+    EV_UNIT_DAMAGED: "(ev)",
+    EV_FACILITY_STRUCK: "(ev)",
+    EV_FACILITY_CAPTURED: "(ev)",
+    EV_OBJECTIVE_CAPTURED: "(ev)",
 }
+
+#: 各钩子事件对象携带的字段（不含 state；顺序用于兼容旧的位置调用包装）。
+HOOK_FIELDS = {
+    EV_BEFORE_FIRE: ("attacker", "target", "weapon"),
+    EV_AFTER_FIRE: ("attacker", "target", "weapon", "result"),
+    EV_MODIFY_DAMAGE: ("attacker", "target", "weapon", "damage"),
+    EV_TURN_START: ("turn",),
+    EV_UNIT_DESTROYED: ("unit",),
+    EV_TURN_END: ("turn",),
+    EV_UNIT_DAMAGED: ("unit", "damage", "by"),
+    EV_FACILITY_STRUCK: ("tile", "damage", "by"),
+    EV_FACILITY_CAPTURED: ("side", "x", "y", "by"),
+    EV_OBJECTIVE_CAPTURED: ("side", "x", "y", "by"),
+}
+
+
+@dataclass(frozen=True)
+class ModEvent:
+    """钩子事件对象（SDK 2.0）。
+
+    回调签名统一为 ``def handler(ev)``；``ev.state`` 是对局，
+    其余字段按事件类型放在 ``ev.data`` 并可直接用属性访问
+    （如 ``ev.attacker`` / ``ev.damage``）。``ev.get(name, default)``
+    与 ``ev[name]`` 也可用。
+    """
+
+    name: str
+    state: Any = None
+    data: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def turn(self) -> int:
+        if "turn" in self.data:
+            return int(self.data["turn"])
+        return int(getattr(self.state, "turn_count", 0) or 0)
+
+    def __getattr__(self, key: str) -> Any:
+        try:
+            return self.data[key]
+        except KeyError:
+            raise AttributeError(key) from None
+
+    def __getitem__(self, key: str) -> Any:
+        return self.data[key]
+
+    def get(self, key: str, default: Any = None) -> Any:
+        return self.data.get(key, default)
+
+    def __contains__(self, key: str) -> bool:
+        return key in self.data
+
+
+def make_event(event: str, state: Any, **fields: Any) -> ModEvent:
+    """构造一个 :class:`ModEvent`。"""
+    return ModEvent(name=event, state=state, data=dict(fields))
 
 
 class ModError(Exception):
@@ -150,39 +210,54 @@ class ModAPI:
         self.icons: dict[str, str] = {}
         self.metadata: dict[str, Any] = {}
         self.requires: dict[str, str] = {}
+        #: 2.0：每个注册类别内已用过的 id（重复即 ModError）
+        self._used_ids: dict[str, set[str]] = {
+            "weapon": set(), "unit": set(), "sensor": set(), "mount": set(),
+        }
 
     # -- 内容注册 ---------------------------------------------------------
-    def add_weapon(self, data: dict[str, Any]) -> None:
-        """注册一件武器。``data`` 的字段与武器库 JSON 一致。"""
-        if not isinstance(data, dict):
-            raise ModError(f"{self.mod_id}: add_weapon 需要字典")
-        if not data.get("id"):
-            raise ModError(f"{self.mod_id}: 武器缺少 id")
-        self.weapons.append(dict(data))
+    def _register_id(self, kind: str, method: str, data: Any) -> str:
+        """2.0 统一校验：返回注册 id，重复或字段非法直接抛 ModError。
 
-    def add_unit(self, data: dict[str, Any]) -> None:
-        """注册一个兵种。``data`` 的字段与武器库 JSON 一致。"""
+        错误带字段路径（如 ``add_weapon.id``），便于定位——不再静默吞。
+        """
         if not isinstance(data, dict):
-            raise ModError(f"{self.mod_id}: add_unit 需要字典")
-        if not data.get("id"):
-            raise ModError(f"{self.mod_id}: 兵种缺少 id")
-        self.units.append(dict(data))
+            raise ModError(f"{self.mod_id}: {method} 需要字典（字段路径 {method}）")
+        raw_id = data.get("id")
+        if not isinstance(raw_id, str) or not raw_id.strip():
+            raise ModError(
+                f"{self.mod_id}: {method}.id 必填且必须是非空字符串（实得 {raw_id!r}）")
+        rid = raw_id.strip()
+        if rid in self._used_ids[kind]:
+            raise ModError(f"{self.mod_id}: {method}.id 重复：'{rid}'")
+        self._used_ids[kind].add(rid)
+        out = dict(data)
+        out["id"] = rid
+        return rid
 
-    def add_sensor(self, data: dict[str, Any]) -> None:
-        """注册一个传感器。``data`` 的字段与武器库 JSON 一致。"""
-        if not isinstance(data, dict):
-            raise ModError(f"{self.mod_id}: add_sensor 需要字典")
-        if not data.get("id"):
-            raise ModError(f"{self.mod_id}: 传感器缺少 id")
-        self.sensors.append(dict(data))
+    def add_weapon(self, data: dict[str, Any]) -> str:
+        """注册一件武器，返回注册 id。重复 id 抛 :class:`ModError`。"""
+        rid = self._register_id("weapon", "add_weapon", data)
+        self.weapons.append(dict(data, id=rid))
+        return rid
 
-    def add_mount(self, data: dict[str, Any]) -> None:
-        """注册一个挂载预设（武器 + 备弹组合）。"""
-        if not isinstance(data, dict):
-            raise ModError(f"{self.mod_id}: add_mount 需要字典")
-        if not data.get("id"):
-            raise ModError(f"{self.mod_id}: 挂载缺少 id")
-        self.mounts.append(dict(data))
+    def add_unit(self, data: dict[str, Any]) -> str:
+        """注册一个兵种，返回注册 id。重复 id 抛 :class:`ModError`。"""
+        rid = self._register_id("unit", "add_unit", data)
+        self.units.append(dict(data, id=rid))
+        return rid
+
+    def add_sensor(self, data: dict[str, Any]) -> str:
+        """注册一个传感器，返回注册 id。重复 id 抛 :class:`ModError`。"""
+        rid = self._register_id("sensor", "add_sensor", data)
+        self.sensors.append(dict(data, id=rid))
+        return rid
+
+    def add_mount(self, data: dict[str, Any]) -> str:
+        """注册一个挂载预设，返回注册 id。重复 id 抛 :class:`ModError`。"""
+        rid = self._register_id("mount", "add_mount", data)
+        self.mounts.append(dict(data, id=rid))
+        return rid
 
     def add_icon(self, unit_id: str, path: str) -> None:
         """为某个兵种指定图标文件（PNG / SVG）。
@@ -228,6 +303,18 @@ class ModAPI:
                            f"（可用：{', '.join(HOOK_EVENTS)}）")
         if not callable(fn):
             raise ModError(f"{self.mod_id}: 钩子必须是可调用对象")
+        # 2.0：回调只接收一个事件对象；发现旧的位置参数签名立即拒绝并给迁移指引
+        try:
+            sig = inspect.signature(fn)
+            params = [p for p in sig.parameters.values()
+                      if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)]
+            has_var = any(p.kind == p.VAR_POSITIONAL for p in sig.parameters.values())
+            if len(params) > 1 or (not params and not has_var):
+                raise ModError(
+                    f"{self.mod_id}: 钩子 '{event}' 回调在 SDK 2.0 必须为 handler(ev)，"
+                    f"当前签名 {sig}；请改为接收事件对象（ev.state / ev.attacker 等）")
+        except (TypeError, ValueError):
+            pass
         self.hooks.setdefault(event, []).append(fn)
 
     # -- 便利方法 ---------------------------------------------------------
@@ -404,6 +491,14 @@ class ModRegistry:
             return entry
         if manifest is None and not os.path.isfile(entry_path):
             return None
+        if manifest is not None and not manifest.ok:
+            # 2.0：1.x / 缺 api 的 manifest 拒绝加载，不执行任何模组代码
+            mod_id = manifest.mod_id or os.path.basename(directory)
+            entry = LoadedMod(mod_id=mod_id, path=entry_path, manifest=manifest,
+                              error=manifest.error)
+            self.mods.append(entry)
+            self.errors.append(f"{mod_id}: {entry.error}")
+            return entry
         if not os.path.isfile(entry_path):
             # 有 manifest 但入口缺失——记录错误
             m = manifest or ModManifest(mod_id=os.path.basename(directory))
@@ -434,6 +529,10 @@ class ModRegistry:
                      directory: str) -> LoadedMod:
         """实际的加载流程：读文件 → 执行 → 调 register(api) → 校验。"""
         entry = LoadedMod(mod_id=mod_id, path=path, manifest=manifest)
+        if manifest is not None and not manifest.ok:
+            entry.error = manifest.error
+            self.errors.append(f"{mod_id}: {entry.error}")
+            return entry
         try:
             spec = importlib.util.spec_from_file_location(f"bwmod_{mod_id}", path)
             if spec is None or spec.loader is None:
@@ -441,10 +540,15 @@ class ModRegistry:
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
             register = getattr(module, "register", None)
-            if register is None:
+            on_load = getattr(module, "on_load", None)
+            if register is None and on_load is None:
                 raise ModError("模组缺少 register(api) 函数")
             api = ModAPI(mod_id, manifest)
-            register(api)
+            if register is not None:
+                register(api)
+            # 2.0 生命周期：register 之后调用 on_load(api)
+            if on_load is not None:
+                on_load(api)
             entry.api = api
             entry.module = module
             # -- 校验：API 版本与依赖 --
@@ -466,12 +570,13 @@ class ModRegistry:
         m = entry.manifest
         if not m or not m.ok or not m.api:
             if m is None:
-                entry.warnings.append("缺少 mod.json（v2.0 风格模组，无法校验兼容性）")
+                entry.warnings.append(
+                    "缺少 mod.json（按 2.0 单文件模组加载；钩子回调须为 handler(ev)）")
             return
         if version_matches(API_VERSION, m.api):
             return
         entry.error = (f"模组要求 API {describe_spec(m.api)}，"
-                       f"当前游戏提供 {API_VERSION}")
+                       f"当前游戏提供 {API_VERSION}；1.x 模组需按 SDK.md 迁移指南升级到 2.0")
         entry.warnings.append(entry.error)
         self.errors.append(f"{entry.mod_id}: {entry.error}")
 
@@ -601,17 +706,27 @@ class ModRegistry:
         return out
 
     def fire(self, event: str, *args: Any) -> Any:
-        """触发一个钩子。
+        """触发一个钩子（SDK 2.0：回调接收单个事件对象）。
+
+        兼容旧调用包装：若首参不是 :class:`ModEvent`，按 ``HOOK_FIELDS``
+        把 ``(state, attacker, target, ...)`` 组装成事件对象——引擎内部
+        调用点因此无需一次性全部改写，但模组回调始终只收到 ``ev``。
 
         普通事件忽略返回值；``modify_damage`` 按注册顺序依次调用，
-        每个**非 None** 的返回值会覆盖上一个（后注册者优先），
-        并不做算术叠加。若需要叠加，请在同一个模组内完成。
-        （v3.5.5 F24：原文写"可以叠加修正"，与实现不符。）
+        每个**非 None** 的返回值会覆盖上一个（后注册者优先）。
         """
+        if len(args) == 1 and isinstance(args[0], ModEvent):
+            ev = args[0]
+            if ev.name != event:
+                ev = ModEvent(event, ev.state, ev.data)
+        else:
+            state = args[0] if args else None
+            fields = dict(zip(HOOK_FIELDS.get(event, ()), args[1:]))
+            ev = ModEvent(event, state, fields)
         result: Any = None
         for fn in self.hooks_for(event):
             try:
-                out = fn(*args)
+                out = fn(ev)
                 if out is not None:
                     result = out
             except Exception as exc:
@@ -619,6 +734,24 @@ class ModRegistry:
                 if self.verbose:
                     traceback.print_exc()
         return result
+
+    # -- 生命周期 ---------------------------------------------------------
+    def unload_all(self) -> int:
+        """调用每个已加载模组的 on_unload(api)，返回成功调用数（2.0）。"""
+        count = 0
+        for entry in self.mods:
+            if not entry.ok or entry.module is None:
+                continue
+            fn = getattr(entry.module, "on_unload", None)
+            if fn is None:
+                continue
+            try:
+                fn(entry.api)
+                count += 1
+            except Exception as exc:
+                self.errors.append(
+                    f"{entry.mod_id} on_unload 异常：{type(exc).__name__}: {exc}")
+        return count
 
     # -- 查询 -------------------------------------------------------------
     @property
@@ -750,7 +883,8 @@ __all__ = [
     "EV_TURN_START", "EV_UNIT_DESTROYED",
     "EV_TURN_END", "EV_UNIT_DAMAGED", "EV_FACILITY_STRUCK",
     "EV_FACILITY_CAPTURED", "EV_OBJECTIVE_CAPTURED",
-    "HOOK_EVENTS", "HOOK_SIGNATURES",
+    "HOOK_EVENTS", "HOOK_SIGNATURES", "HOOK_FIELDS", "LIFECYCLE_HOOKS",
+    "ModEvent", "make_event",
     "API_VERSION", "PUBLIC_API", "DEPRECATED",
     "default_registry", "set_default_registry", "default_mod_dirs", "load_all",
     "apply_localization", "mod_report", "resolve_entry",

@@ -19,7 +19,9 @@ README.md             说明（可选）
 * `sha256` 让「传坏了」与「本来就不对」区分得开：校验失败说明文件在
   传输中损坏，而不是内容有问题。
 
-版本 1 的包仍然能读（没有这两项就跳过校验），导出时一律写版本 2。
+版本 1 的包仍然能读（没有这两项就跳过校验），导出时一律写版本 3。
+v3（v3.6）：新增 ``created_by`` / ``min_game_version``，可内嵌 v4 回放；
+v2 包仍可导入想定，包内 v3 回放会提示「不可播放」。
 """
 from __future__ import annotations
 
@@ -33,7 +35,7 @@ from typing import Any
 from .version import GAME_VERSION, compat_note
 
 PACKAGE_FORMAT = "bwscn"
-PACKAGE_VERSION = 2
+PACKAGE_VERSION = 3
 
 #: K7（第九轮）：单个想定文件的上限。此前 z.open().read() 全量入内存，
 #: 一个高压缩比的恶意包可以撑爆内存（实测 20MB 地图包无任何提示）。
@@ -61,6 +63,11 @@ class PackageManifest:
     created: str = ""                                   # ISO 时间戳
     #: 制作该包的程序版本（v2 起）。空 = 版本 1 的旧包，无法判断
     game_version: str = ""
+    #: v3：制作工具/作者标识与最低游戏版本
+    created_by: str = ""
+    min_game_version: str = ""
+    #: v3：包内是否内嵌回放（replay.bwrep）
+    replay_included: bool = False
     #: 逐文件校验和：[{name, role, sha256, size}]（v2 起）
     files: list[dict] = field(default_factory=list)
 
@@ -77,6 +84,9 @@ class PackageManifest:
             "armory_included": self.armory_included,
             "created": self.created,
             "game_version": self.game_version,
+            "created_by": self.created_by,
+            "min_game_version": self.min_game_version,
+            "replay_included": self.replay_included,
             "files": [dict(f) for f in self.files],
         }
 
@@ -112,6 +122,9 @@ class PackageManifest:
             armory_included=bool(d.get("armory_included", False)),
             created=str(d.get("created", "")),
             game_version=str(d.get("game_version", "")),
+            created_by=str(d.get("created_by", "")),
+            min_game_version=str(d.get("min_game_version", "")),
+            replay_included=bool(d.get("replay_included", False)),
             files=[f for f in files if isinstance(f, dict)],
         )
 
@@ -144,6 +157,8 @@ class ImportedPackage:
     notes: list[str] = field(default_factory=list)
     #: 被覆盖的同名想定文件名
     replaced: list[str] = field(default_factory=list)
+    #: 包内回放版本（0 = 未内嵌）
+    replay_version: int = 0
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -164,7 +179,8 @@ def sha256_file(path: str) -> str:
 def export_package(map_paths: list[str], armory_path: str, out_path: str,
                     name: str = "", author: str = "",
                     include_armory: bool = True,
-                    only_armory_ids: list[str] | None = None) -> str:
+                    only_armory_ids: list[str] | None = None,
+                    replay_path: str | None = None) -> str:
     """把想定打包成 .bwscn。
 
     Args:
@@ -185,6 +201,9 @@ def export_package(map_paths: list[str], armory_path: str, out_path: str,
         armory_included=include_armory,
         created=time.strftime("%Y-%m-%dT%H:%M:%S"),
         game_version=GAME_VERSION,
+        created_by=GAME_VERSION,
+        min_game_version="3.6.0",
+        replay_included=False,
     )
 
     def _add(z: zipfile.ZipFile, arc: str, data: bytes, role: str) -> None:
@@ -253,6 +272,22 @@ def export_package(map_paths: list[str], armory_path: str, out_path: str,
                  json.dumps(payload, ensure_ascii=False, indent=1).encode("utf-8"),
                  "armory")
 
+        if replay_path:
+            from .replay import REPLAY_VERSION, ReplayError, ReplayFile
+            if not os.path.isfile(replay_path):
+                raise PackageError(f"回放文件不存在：{replay_path}")
+            try:
+                rf = ReplayFile.load(replay_path)
+            except ReplayError as exc:
+                raise PackageError(f"无法内嵌回放：{exc}") from None
+            if rf.version < REPLAY_VERSION:
+                raise PackageError(
+                    f"回放格式 v{rf.version} 已在 v3.6 停用，"
+                    f"只能把 v{REPLAY_VERSION} 回放打入 v3 想定包")
+            with open(replay_path, "rb") as f:
+                _add(z, "replay.bwrep", f.read(), "replay")
+            manifest.replay_included = True
+
         z.writestr("package.json",
                    json.dumps(manifest.to_dict(), ensure_ascii=False, indent=1))
     return out_path
@@ -294,6 +329,7 @@ def import_package(path: str, maps_target: str, armory_path: str,
     replaced: list[str] = []
     units: list[dict] = []
     notes: list[str] = []
+    replay_version = 0
     try:
         with zipfile.ZipFile(path, "r") as z:
             names = z.namelist()
@@ -338,6 +374,26 @@ def import_package(path: str, maps_target: str, armory_path: str,
                 units = payload.get("units", [])
                 if merge_armory:
                     _merge_armory(armory_path, payload)
+
+            # v3（WP-4）：检查包内回放。v3 回放断代——不阻止导入，
+            # 但要明确告知「想定可导入、回放不可播」。
+            replay_version = 0
+            if "replay.bwrep" in names:
+                info = z.getinfo("replay.bwrep")
+                if info.file_size > MAX_ENTRY_BYTES:
+                    raise PackageError(f"包内回放文件过大：{info.file_size} 字节")
+                with z.open("replay.bwrep") as f:
+                    rdata = f.read(MAX_ENTRY_BYTES + 1)
+                _verify(manifest, "replay.bwrep", rdata)
+                try:
+                    robj = json.loads(rdata.decode("utf-8"))
+                    replay_version = int(robj.get("version", 0))
+                except (UnicodeDecodeError, json.JSONDecodeError, ValueError, AttributeError):
+                    replay_version = 0
+                if replay_version and replay_version < 4:
+                    notes.append(
+                        f"包内回放为旧格式 v{replay_version}，已在 v3.6 停用不可播放；"
+                        "想定仍可导入，观看旧回放请使用 v3.5.11 或重新录制")
     except PackageError:
         raise
     except zipfile.BadZipFile:
@@ -361,6 +417,7 @@ def import_package(path: str, maps_target: str, armory_path: str,
         added_templates=[str(u.get("id", "")) for u in units],
         notes=notes,
         replaced=replaced,
+        replay_version=replay_version,
     )
 
 

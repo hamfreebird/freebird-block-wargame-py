@@ -141,6 +141,7 @@ def validate_scenario(source) -> ValidationReport:
     _check_tactics(rep, scenario)
     _check_balance(rep, scenario)
     _check_events(rep, scenario)
+    _check_rules(rep, scenario)
     _check_meta(rep, scenario)
     _check_facilities(rep, scenario)
     return rep
@@ -558,6 +559,25 @@ def _check_events(rep: ValidationReport, scenario) -> None:
                         f"事件 {i + 1}：未知天候 '{ev.weather}'")
         if ev.type not in EVENT_TYPES:
             rep.add("error", "event-type", f"事件 {i + 1}：未知类型 '{ev.type}'")
+
+
+def _check_rules(rep: ValidationReport, scenario) -> None:
+    """K5（v3.6）：规则 JSON 的解析错误列 error，未知字段列 warning。"""
+    raw = getattr(scenario, "raw", {}).get("rules") if hasattr(scenario, "raw") else None
+    if raw is None:
+        return
+    from .hooks import parse_rules
+    errors: list[str] = []
+    warnings: list[str] = []
+    try:
+        parse_rules(raw, errors, warnings)
+    except Exception as exc:          # rules 不是数组等顶层错误
+        rep.add("error", "rule-parse", f"规则解析失败：{exc}")
+        return
+    for e in errors:
+        rep.add("error", "rule-parse", e)
+    for w in warnings:
+        rep.add("warn", "rule-field", w)
 
 
 def _check_meta(rep: ValidationReport, scenario) -> None:

@@ -1,272 +1,4 @@
 {
- "id": "strait_shield",
- "name": "海峡屏障 · 2027",
- "description": "蓝方第 3 舰队依托西岸基地群阻止红方突破海峡；红方以 S-400 与岸基反舰导弹构建拒止区。制电磁权与制空权决定海峡控制权。",
- "size": [
-  40,
-  40
- ],
- "tile_km": 12,
- "turn_limit": 18,
- "terrain": [
-  "pppppppppppccwwwwwwwwwwwwcpppppppppppppp",
-  "ppppppppppppccwwwwwwwwwwwccppppppppppppp",
-  "ppppppppppfffccwwwwwwwwwwwcppppppppppppp",
-  "fppppppppppppccwwwwwwwwwwwccfppppppppppp",
-  "ffpppppppppppccwwwwwwwwwwwwccffppppppppp",
-  "pfpppppppppppcwwwwwwwwwwwwwwcfffpppppppp",
-  "pppppppppppppcwwcpcwwwwwwwwwccffpppppppp",
-  "ppppppppppppccwwpppwwwwwwwwwccfppppppppp",
-  "ppppppppppppcwwwcpcwwwwwwwwwcpppppphhhhh",
-  "ppppppppppppcwwwwwwwwwwwwwwwcpppppphhhhh",
-  "pppppuuuppppcwwwwwwwwwwwwwwccppppphhmmmh",
-  "pppppuuupppppcwwwwwwwwwwwwwwcppppphhmmmh",
-  "pppppuuupppppcwwwwcppcwwwwwwccpppphhmmmh",
-  "pppppppppppppcwwwcppppcwwwwwwccppphhmmmh",
-  "pppppppppppppcwwwwcppcwwwwwwwwccpphhmmmh",
-  "pppppppppppppcwwwwwwwwwwwwwwwwwccpphhhhh",
-  "ppppppppppppccwwwwwwwwwwwwwwwwwwccphhhhh",
-  "ppppppppupfccwwwwwwwwwwwwwwwwwwwwcppfppp",
-  "pppppppuuuccwwwwwwwwwcwwwwwwwwwwwcppffpp",
-  "ppppppuuuuwwwwwwwwwwcpcwwwwwwwwwccpppppp",
-  "pppppppuuwwwwwwwwwwuuwpcwwwwwwwwuppppppp",
-  "ppppfffcuwwwwwwwwwwupppcwwwwwwwuuupppppp",
-  "pppppfccwwwwwwwwwwwwcpcwwwwwwwwuuppppppp",
-  "ppppppccwwwwwwwwwwwwwcwwwwwwwwcupppppppp",
-  "pppppppccwwwwwwwwwwwwwwwwwwwwwwcpppppppp",
-  "pppppppccwwwwwwwwwwwwwwwwwwwwwwccppppppp",
-  "ppfffpppccwwwwwwwcccwwwwwwwwwwwccppppppp",
-  "ppfffppppccwwwwwcpppcwwwwwwwwwwccppppppp",
-  "ppfffppppccwwwwwcfppcwwwwwwwwwwccuuupppp",
-  "pppppppfffcwwwwwwcccwwwwwwwwwwccpuuupppp",
-  "ppppppfffscwwwwwwwwwwwwwwwwwwcccpuuupppp",
-  "pppppffffscwwwwwwwwwwwwwwwwwwcpppppppppp",
-  "pppfffffsscwwwwwwwwwwwcppcwwcppppppppppp",
-  "fffffffpppcwwwwwwwwwwwcppcwcpppppppppppp",
-  "ffffppppppcwwwwwwwwwwwcppcccpppppppppppp",
-  "ffffppppppcwwwwwwwwwwwwwwwcppppppppppppp",
-  "ffffpppppppcwwwwwwwwwwwwwwccpppppppppppp",
-  "ffffppppppppcwwwwwwwwwwwwwwcpppppppppppp",
-  "ffffpppppppppcwwwwwwwwwwwwwccppppppppppp",
-  "fffpppppppppppcwwwwwwwwwwwwccppppppppppp"
- ],
- "elevation": {
-  "rows": [
-   "3333333322211000000000000222233322222233",
-   "3333333322221100000000000112233322222233",
-   "3333333322344110000000000012222222222223",
-   "4333333333333210000000000011322223333322",
-   "4433333333333210000000000001133222233322",
-   "2333333333333100000000000000144422223322",
-   "2233333333322100122000000000124422223322",
-   "2223333333221100222000000000124222223222",
-   "2222233322221000121000000000122222255555",
-   "2222233322221000000000000000122223355555",
-   "2222223222221000000000000001122223658885",
-   "2222222222222100000000000000222223658896",
-   "2222222222233100001221000000212233658996",
-   "2222222222222100012222100000011233658896",
-   "2222222222222100001221000000002233668885",
-   "2223322222222100000000000000000223365555",
-   "2223322222221100000000000000000021255555",
-   "2222233322322000000000000000000001223333",
-   "2222233322120000000001000000000001223433",
-   "2222233322000000000012100000000011222233",
-   "2222233320000000000320210000000033222223",
-   "2222344220000000000322210000000333322222",
-   "2222232100000000000012100000000333322222",
-   "2222221100000000000001000000002333322222",
-   "2222222110000000000000000000000233332222",
-   "2222222110000000000000000000000223322222",
-   "2244322211000000011100000000000112222233",
-   "2244422221100000222210000000000112222233",
-   "2234322221100000132210000000000112222222",
-   "2222222333100000012100000000001122222222",
-   "2222223331100000000000000000021122223222",
-   "2222234442200000000000000000023222222222",
-   "3323344422200000000000122100233333222223",
-   "4444444333200000000000122102333333322233",
-   "4444332333200000000000122111333332222222",
-   "4444322222100000000000000012233322222222",
-   "3444322222210000000000000011233322222222",
-   "4444322222221000000000000001233322222222",
-   "4444322223222100000000000001122233322222",
-   "4443322223322220000000000001122233333333"
-  ]
- },
- "facilities": [
-  {
-   "x": 8,
-   "y": 19,
-   "facility": "port",
-   "owner": "BLUE",
-   "hp": 110
-  },
-  {
-   "x": 6,
-   "y": 11,
-   "facility": "airbase",
-   "owner": "BLUE",
-   "hp": 120
-  },
-  {
-   "x": 5,
-   "y": 14,
-   "facility": "radar_site",
-   "owner": "BLUE",
-   "hp": 80
-  },
-  {
-   "x": 7,
-   "y": 25,
-   "facility": "depot",
-   "owner": "BLUE",
-   "hp": 90
-  },
-  {
-   "x": 31,
-   "y": 21,
-   "facility": "port",
-   "owner": "RED",
-   "hp": 110
-  },
-  {
-   "x": 33,
-   "y": 12,
-   "facility": "airbase",
-   "owner": "RED",
-   "hp": 120
-  },
-  {
-   "x": 35,
-   "y": 14,
-   "facility": "radar_site",
-   "owner": "RED",
-   "hp": 80
-  },
-  {
-   "x": 33,
-   "y": 24,
-   "facility": "sam_site",
-   "owner": "RED",
-   "hp": 90
-  }
- ],
- "forts": [
-  {
-   "x": 8,
-   "y": 19,
-   "level": 2,
-   "owner": "BLUE"
-  },
-  {
-   "x": 6,
-   "y": 11,
-   "level": 2,
-   "owner": "BLUE"
-  },
-  {
-   "x": 9,
-   "y": 18,
-   "level": 1,
-   "owner": "BLUE"
-  },
-  {
-   "x": 7,
-   "y": 25,
-   "level": 1,
-   "owner": "BLUE"
-  },
-  {
-   "x": 31,
-   "y": 21,
-   "level": 2,
-   "owner": "RED"
-  },
-  {
-   "x": 34,
-   "y": 29,
-   "level": 2,
-   "owner": "RED"
-  },
-  {
-   "x": 32,
-   "y": 22,
-   "level": 1,
-   "owner": "RED"
-  },
-  {
-   "x": 33,
-   "y": 23,
-   "level": 1,
-   "owner": "RED"
-  }
- ],
- "objectives": [
-  {
-   "x": 8,
-   "y": 19,
-   "name": "西港",
-   "kind": "hold",
-   "side": "BLUE",
-   "value": 3,
-   "owner": "BLUE"
-  },
-  {
-   "x": 6,
-   "y": 11,
-   "name": "西岸空军基地",
-   "kind": "hold",
-   "side": "BLUE",
-   "value": 3,
-   "owner": "BLUE"
-  },
-  {
-   "x": 31,
-   "y": 21,
-   "name": "东港",
-   "kind": "capture",
-   "side": "RED",
-   "value": 4,
-   "owner": "RED"
-  },
-  {
-   "x": 34,
-   "y": 29,
-   "name": "东岸空军基地",
-   "kind": "capture",
-   "side": "RED",
-   "value": 3,
-   "owner": "RED"
-  },
-  {
-   "x": 19,
-   "y": 13,
-   "name": "北岛雷达高地",
-   "kind": "capture",
-   "side": "NEUTRAL",
-   "value": 5,
-   "owner": "NEUTRAL"
-  },
-  {
-   "x": 21,
-   "y": 20,
-   "name": "中央锚地",
-   "kind": "capture",
-   "side": "NEUTRAL",
-   "value": 5,
-   "owner": "NEUTRAL"
-  },
-  {
-   "x": 18,
-   "y": 28,
-   "name": "南岛机场",
-   "kind": "capture",
-   "side": "NEUTRAL",
-   "value": 4,
-   "owner": "NEUTRAL"
-  }
- ],
  "deployments": {
   "BLUE": [
    {
@@ -275,34 +7,34 @@
     "y": 0
    },
    {
+    "altitude": "high",
     "template": "e3",
     "x": 4,
-    "y": 4,
-    "altitude": "high"
+    "y": 4
    },
    {
+    "altitude": "med",
     "template": "f35",
     "x": 6,
-    "y": 11,
-    "altitude": "med"
+    "y": 11
    },
    {
+    "altitude": "med",
     "template": "f15e",
     "x": 5,
-    "y": 9,
-    "altitude": "med"
+    "y": 9
    },
    {
+    "altitude": "med",
     "template": "b1b",
     "x": 6,
-    "y": 10,
-    "altitude": "med"
+    "y": 10
    },
    {
+    "altitude": "low",
     "template": "mq9",
     "x": 10,
-    "y": 13,
-    "altitude": "low"
+    "y": 13
    },
    {
     "template": "radar_tpy2",
@@ -383,6 +115,11 @@
     "template": "hq_battalion",
     "x": 6,
     "y": 0
+   },
+   {
+    "template": "usmc",
+    "x": 12,
+    "y": 17
    }
   ],
   "RED": [
@@ -392,34 +129,34 @@
     "y": 0
    },
    {
+    "altitude": "high",
     "template": "a50",
     "x": 36,
-    "y": 6,
-    "altitude": "high"
+    "y": 6
    },
    {
+    "altitude": "med",
     "template": "su35",
     "x": 35,
-    "y": 11,
-    "altitude": "med"
+    "y": 11
    },
    {
+    "altitude": "med",
     "template": "su34",
     "x": 36,
-    "y": 9,
-    "altitude": "med"
+    "y": 9
    },
    {
+    "altitude": "high",
     "template": "mig31k",
     "x": 34,
-    "y": 13,
-    "altitude": "high"
+    "y": 13
    },
    {
+    "altitude": "high",
     "template": "tu22m3",
     "x": 37,
-    "y": 8,
-    "altitude": "high"
+    "y": 8
    },
    {
     "template": "radar_container",
@@ -493,15 +230,164 @@
    }
   ]
  },
+ "description": "蓝方第 3 舰队依托西岸基地群阻止红方突破海峡；红方以 S-400 与岸基反舰导弹构建拒止区。制电磁权与制空权决定海峡控制权。",
+ "elevation": {
+  "rows": [
+   "3333333322211000000000000222233322222233",
+   "3333333322221100000000000112233322222233",
+   "3333333322344110000000000012222222222223",
+   "4333333333333210000000000011322223333322",
+   "4433333333333210000000000001133222233322",
+   "2333333333333100000000000000144422223322",
+   "2233333333322100122000000000124422223322",
+   "2223333333221100222000000000124222223222",
+   "2222233322221000121000000000122222255555",
+   "2222233322221000000000000000122223355555",
+   "2222223222221000000000000001122223658885",
+   "2222222222222100000000000000222223658896",
+   "2222222222233100001221000000212233658996",
+   "2222222222222100012222100000011233658896",
+   "2222222222222100001221000000002233668885",
+   "2223322222222100000000000000000223365555",
+   "2223322222221100000000000000000021255555",
+   "2222233322322000000000000000000001223333",
+   "2222233322120000000001000000000001223433",
+   "2222233322000000000012100000000011222233",
+   "2222233320000000000320210000000033222223",
+   "2222344220000000000322210000000333322222",
+   "2222232100000000000012100000000333322222",
+   "2222221100000000000001000000002333322222",
+   "2222222110000000000000000000000233332222",
+   "2222222110000000000000000000000223322222",
+   "2244322211000000011100000000000112222233",
+   "2244422221100000222210000000000112222233",
+   "2234322221100000132210000000000112222222",
+   "2222222333100000012100000000001122222222",
+   "2222223331100000000000000000021122223222",
+   "2222234442200000000000000000023222222222",
+   "3323344422200000000000122100233333222223",
+   "4444444333200000000000122102333333322233",
+   "4444332333200000000000122111333332222222",
+   "4444322222100000000000000012233322222222",
+   "3444322222210000000000000011233322222222",
+   "4444322222221000000000000001233322222222",
+   "4444322223222100000000000001122233322222",
+   "4443322223322220000000000001122233333333"
+  ]
+ },
+ "facilities": [
+  {
+   "facility": "port",
+   "hp": 110,
+   "owner": "BLUE",
+   "x": 8,
+   "y": 19
+  },
+  {
+   "facility": "airbase",
+   "hp": 120,
+   "owner": "BLUE",
+   "x": 6,
+   "y": 11
+  },
+  {
+   "facility": "radar_site",
+   "hp": 80,
+   "owner": "BLUE",
+   "x": 5,
+   "y": 14
+  },
+  {
+   "facility": "depot",
+   "hp": 90,
+   "owner": "BLUE",
+   "x": 7,
+   "y": 25
+  },
+  {
+   "facility": "port",
+   "hp": 110,
+   "owner": "RED",
+   "x": 31,
+   "y": 21
+  },
+  {
+   "facility": "airbase",
+   "hp": 120,
+   "owner": "RED",
+   "x": 33,
+   "y": 12
+  },
+  {
+   "facility": "radar_site",
+   "hp": 80,
+   "owner": "RED",
+   "x": 35,
+   "y": 14
+  },
+  {
+   "facility": "sam_site",
+   "hp": 90,
+   "owner": "RED",
+   "x": 33,
+   "y": 24
+  }
+ ],
+ "forts": [
+  {
+   "level": 2,
+   "owner": "BLUE",
+   "x": 8,
+   "y": 19
+  },
+  {
+   "level": 2,
+   "owner": "BLUE",
+   "x": 6,
+   "y": 11
+  },
+  {
+   "level": 1,
+   "owner": "BLUE",
+   "x": 9,
+   "y": 18
+  },
+  {
+   "level": 1,
+   "owner": "BLUE",
+   "x": 7,
+   "y": 25
+  },
+  {
+   "level": 2,
+   "owner": "RED",
+   "x": 31,
+   "y": 21
+  },
+  {
+   "level": 2,
+   "owner": "RED",
+   "x": 34,
+   "y": 29
+  },
+  {
+   "level": 1,
+   "owner": "RED",
+   "x": 32,
+   "y": 22
+  },
+  {
+   "level": 1,
+   "owner": "RED",
+   "x": 33,
+   "y": 23
+  }
+ ],
+ "id": "strait_shield",
  "meta": {
   "author": "hamfreebird",
-  "summary": "蓝方舰队依托西岸基地群阻止红方突破海峡，制电磁权决定海峡控制权",
   "difficulty": "hard",
-  "tags": [
-   "海空",
-   "制海权",
-   "反舰"
-  ],
+  "recommended_side": "BLUE",
   "recommended_units": [
    "type055",
    "ddg_burke",
@@ -509,7 +395,126 @@
    "f35",
    "kj500"
   ],
-  "recommended_side": "BLUE",
+  "summary": "蓝方舰队依托西岸基地群阻止红方突破海峡，制电磁权决定海峡控制权",
+  "tags": [
+   "海空",
+   "制海权",
+   "反舰"
+  ],
   "version": "1.2"
- }
+ },
+ "name": "海峡屏障 · 2027",
+ "objectives": [
+  {
+   "kind": "hold",
+   "name": "西港",
+   "owner": "BLUE",
+   "side": "BLUE",
+   "value": 4,
+   "x": 8,
+   "y": 19
+  },
+  {
+   "kind": "hold",
+   "name": "西岸空军基地",
+   "owner": "BLUE",
+   "side": "BLUE",
+   "value": 3,
+   "x": 6,
+   "y": 11
+  },
+  {
+   "kind": "capture",
+   "name": "东港",
+   "owner": "RED",
+   "side": "RED",
+   "value": 4,
+   "x": 31,
+   "y": 21
+  },
+  {
+   "kind": "capture",
+   "name": "东岸空军基地",
+   "owner": "RED",
+   "side": "RED",
+   "value": 3,
+   "x": 34,
+   "y": 29
+  },
+  {
+   "kind": "capture",
+   "name": "北岛雷达高地",
+   "owner": "NEUTRAL",
+   "side": "NEUTRAL",
+   "value": 5,
+   "x": 19,
+   "y": 13
+  },
+  {
+   "kind": "capture",
+   "name": "中央锚地",
+   "owner": "NEUTRAL",
+   "side": "NEUTRAL",
+   "value": 5,
+   "x": 21,
+   "y": 20
+  },
+  {
+   "kind": "capture",
+   "name": "南岛机场",
+   "owner": "NEUTRAL",
+   "side": "NEUTRAL",
+   "value": 4,
+   "x": 18,
+   "y": 28
+  }
+ ],
+ "size": [
+  40,
+  40
+ ],
+ "terrain": [
+  "pppppppppppccwwwwwwwwwwwwcpppppppppppppp",
+  "ppppppppppppccwwwwwwwwwwwccppppppppppppp",
+  "ppppppppppfffccwwwwwwwwwwwcppppppppppppp",
+  "fppppppppppppccwwwwwwwwwwwccfppppppppppp",
+  "ffpppppppppppccwwwwwwwwwwwwccffppppppppp",
+  "pfpppppppppppcwwwwwwwwwwwwwwcfffpppppppp",
+  "pppppppppppppcwwcpcwwwwwwwwwccffpppppppp",
+  "ppppppppppppccwwpppwwwwwwwwwccfppppppppp",
+  "ppppppppppppcwwwcpcwwwwwwwwwcpppppphhhhh",
+  "ppppppppppppcwwwwwwwwwwwwwwwcpppppphhhhh",
+  "pppppuuuppppcwwwwwwwwwwwwwwccppppphhmmmh",
+  "pppppuuupppppcwwwwwwwwwwwwwwcppppphhmmmh",
+  "pppppuuupppppcwwwwcppcwwwwwwccpppphhmmmh",
+  "pppppppppppppcwwwcppppcwwwwwwccppphhmmmh",
+  "pppppppppppppcwwwwcppcwwwwwwwwccpphhmmmh",
+  "pppppppppppppcwwwwwwwwwwwwwwwwwccpphhhhh",
+  "ppppppppppppccwwwwwwwwwwwwwwwwwwccphhhhh",
+  "ppppppppupfccwwwwwwwwwwwwwwwwwwwwcppfppp",
+  "pppppppuuuccwwwwwwwwwcwwwwwwwwwwwcppffpp",
+  "ppppppuuuuwwwwwwwwwwcpcwwwwwwwwwccpppppp",
+  "pppppppuuwwwwwwwwwwuuwpcwwwwwwwwuppppppp",
+  "ppppfffcuwwwwwwwwwwupppcwwwwwwwuuupppppp",
+  "pppppfccwwwwwwwwwwwwcpcwwwwwwwwuuppppppp",
+  "ppppppccwwwwwwwwwwwwwcwwwwwwwwcupppppppp",
+  "pppppppccwwwwwwwwwwwwwwwwwwwwwwcpppppppp",
+  "pppppppccwwwwwwwwwwwwwwwwwwwwwwccppppppp",
+  "ppfffpppccwwwwwwwcccwwwwwwwwwwwccppppppp",
+  "ppfffppppccwwwwwcpppcwwwwwwwwwwccppppppp",
+  "ppfffppppccwwwwwcfppcwwwwwwwwwwccuuupppp",
+  "pppppppfffcwwwwwwcccwwwwwwwwwwccpuuupppp",
+  "ppppppfffscwwwwwwwwwwwwwwwwwwcccpuuupppp",
+  "pppppffffscwwwwwwwwwwwwwwwwwwcpppppppppp",
+  "pppfffffsscwwwwwwwwwwwcppcwwcppppppppppp",
+  "fffffffpppcwwwwwwwwwwwcppcwcpppppppppppp",
+  "ffffppppppcwwwwwwwwwwwcppcccpppppppppppp",
+  "ffffppppppcwwwwwwwwwwwwwwwcppppppppppppp",
+  "ffffpppppppcwwwwwwwwwwwwwwccpppppppppppp",
+  "ffffppppppppcwwwwwwwwwwwwwwcpppppppppppp",
+  "ffffpppppppppcwwwwwwwwwwwwwccppppppppppp",
+  "fffpppppppppppcwwwwwwwwwwwwccppppppppppp"
+ ],
+ "tile_km": 12,
+ "turn_limit": 18
 }

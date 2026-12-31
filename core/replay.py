@@ -12,6 +12,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from dataclasses import dataclass, field
@@ -26,11 +27,11 @@ from .enums import Side
 from .rules import find_path
 from .version import GAME_VERSION, compat_note
 
-#: v3：结束回合命令里可带 ``directive``（大模型指挥官给的作战决心）。
-#: 为什么必须升版本：旧程序读到 v3 文件会**静默换一套 AI 行为**重演
-#: （它不认识 directive，退回启发式），玩家看到的回放与当时的对局不同。
-#: 宁可让它明确拒绝，也不要给一份「看起来能放、其实不一样」的回放。
-REPLAY_VERSION = 3
+#: v4（v3.6）：带格式标识、回合分块、回合偏移、回合哈希与结果摘要。
+#: v3 及更早格式在 v3.6 断代——加载即报可读错误，不再尝试重演。
+REPLAY_VERSION = 4
+#: 回放文件格式标识（v4 起必填）
+REPLAY_FORMAT = "bwreplay"
 
 #: 玩家/AI 混编的普通对局（命令流）
 KIND_MATCH = "match"
@@ -243,9 +244,51 @@ class ReplayFile:
     scenario_sha256: str = ""
     #: 内嵌想定（分享时为字典；旧文件 / 未内嵌为 None）
     scenario_data: dict[str, Any] | None = None
+    #: v4：格式标识
+    format: str = REPLAY_FORMAT
+    #: v4：按回合分块（每块是该回合的命令列表）
+    turns: list[list[dict[str, Any]]] = field(default_factory=list)
+    #: v4：每回合在 commands 中的起始下标
+    turn_offsets: list[int] = field(default_factory=list)
+    #: v4：每回合命令块的内容哈希，尾部损坏可定位回合
+    turn_hashes: list[str] = field(default_factory=list)
+    #: v4：结果摘要 {"winner", "vp", "turns"}，供预览
+    result: dict[str, Any] = field(default_factory=dict)
+
+    def rebuild_blocks(self) -> None:
+        """按 commands 重建 turns / turn_offsets / turn_hashes。"""
+        turns: list[list[dict[str, Any]]] = []
+        offsets: list[int] = []
+        cur_turn = object()
+        for i, cmd in enumerate(self.commands):
+            t = cmd.get("turn", 0) if isinstance(cmd, dict) else 0
+            if t != cur_turn or not turns:
+                cur_turn = t
+                turns.append([])
+                offsets.append(i)
+            turns[-1].append(cmd)
+        self.turns = turns
+        self.turn_offsets = offsets
+        self.turn_hashes = [_turn_hash(block) for block in turns]
+
+    def verify_integrity(self) -> None:
+        """校验回合哈希；不匹配时指出具体回合（从 1 起算）。"""
+        if len(self.turns) != len(self.turn_hashes) or \
+                len(self.turns) != len(self.turn_offsets):
+            raise ReplayError("回放回合分块结构不一致（turns/offsets/hashes 数量不符）")
+        for i, (block, digest) in enumerate(zip(self.turns, self.turn_hashes), start=1):
+            if _turn_hash(block) != digest:
+                raise ReplayError(f"回放第 {i} 回合内容与校验哈希不匹配，文件可能已损坏")
+        # commands 与 turns 必须能拼回同一份命令流，防止只改 commands 不改分块
+        flat = [c for block in self.turns for c in block]
+        if flat != list(self.commands):
+            raise ReplayError("回放命令流与回合分块不一致，文件可能已损坏")
 
     def to_dict(self) -> dict[str, Any]:
+        if self.version >= 4 and not self.turns and self.commands:
+            self.rebuild_blocks()
         return {
+            "format": self.format,
             "version": self.version,
             "kind": self.kind,
             "scenario": self.scenario,
@@ -255,6 +298,10 @@ class ReplayFile:
             "player_side": self.player_side,
             "note": self.note,
             "commands": list(self.commands),
+            "turns": [list(b) for b in self.turns],
+            "turn_offsets": list(self.turn_offsets),
+            "turn_hashes": list(self.turn_hashes),
+            "result": dict(self.result),
             "scenario_data": self.scenario_data,
         }
 
@@ -279,6 +326,23 @@ class ReplayFile:
         _cmds = data.get("commands") or []
         if not isinstance(_cmds, list) or not all(isinstance(c, dict) for c in _cmds):
             raise ReplayError("回放命令流格式错误：应为对象数组")
+        _fmt = str(data.get("format", "") or "")
+        _turns = data.get("turns")
+        _offsets = data.get("turn_offsets")
+        _hashes = data.get("turn_hashes")
+        _result = data.get("result")
+        if _version == REPLAY_VERSION:
+            # v4 必填字段缺失 → 可读错误（不崩溃）
+            if _fmt != REPLAY_FORMAT:
+                raise ReplayError(f"回放缺少或错误的格式标识（应为 {REPLAY_FORMAT}）")
+            if not isinstance(_turns, list) or not all(isinstance(b, list) for b in _turns):
+                raise ReplayError("回放缺少 turns 回合分块（或类型错误）")
+            if not isinstance(_offsets, list) or not all(isinstance(x, int) for x in _offsets):
+                raise ReplayError("回放 turn_offsets 字段缺失或类型错误")
+            if not isinstance(_hashes, list) or not all(isinstance(x, str) for x in _hashes):
+                raise ReplayError("回放 turn_hashes 字段缺失或类型错误")
+            if not isinstance(_result, dict):
+                raise ReplayError("回放 result 字段缺失或类型错误")
         return ReplayFile(
             scenario=str(data.get("scenario", "")),
             seed=_seed,
@@ -290,6 +354,11 @@ class ReplayFile:
             game_version=str(data.get("game_version", "")),
             scenario_sha256=str(data.get("scenario_sha256", "")),
             scenario_data=embedded,
+            format=_fmt or REPLAY_FORMAT,
+            turns=_turns if isinstance(_turns, list) else [],
+            turn_offsets=_offsets if isinstance(_offsets, list) else [],
+            turn_hashes=_hashes if isinstance(_hashes, list) else [],
+            result=_result if isinstance(_result, dict) else {},
         )
 
     def save(self, path: str) -> None:
@@ -324,6 +393,11 @@ class ReplayFile:
             raise ReplayError(
                 f"回放格式版本 {rf.version} 高于当前程序支持的 {REPLAY_VERSION}，"
                 f"请更新游戏")
+        if rf.version < REPLAY_VERSION:
+            raise ReplayError(
+                f"回放格式 v{rf.version} 已在 v3.6 停用，当前格式 v{REPLAY_VERSION}。"
+                f"可用 v3.5.11 观看旧回放，或重新录制")
+        rf.verify_integrity()
         return rf
 
     # -- 内嵌想定 -------------------------------------------------------
@@ -407,6 +481,8 @@ class ReplayFile:
             note=note,
             game_version=GAME_VERSION,
         )
+        rf.rebuild_blocks()
+        rf.result = _result_summary(state)
         if scenario_path:
             rf.embed_scenario(scenario_path)
         return rf
@@ -424,12 +500,33 @@ class ReplayFile:
             kind=KIND_AI_VS_AI,
             game_version=GAME_VERSION,
         )
+        rf.rebuild_blocks()
+        rf.result = _result_summary(state)
         rf.embed_scenario(scenario_path)
         return rf
 
     def compat_note(self) -> str:
         """版本差异提示（同版本 / 未记录时为空串）。"""
         return compat_note(self.game_version)
+
+
+def _turn_hash(block: list[dict[str, Any]]) -> str:
+    blob = json.dumps(block, ensure_ascii=False, sort_keys=True,
+                      separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(blob).hexdigest()
+
+
+def _result_summary(state) -> dict[str, Any]:
+    """v4 结果摘要：胜负方、双方 VP、回合数（给回放列表预览）。"""
+    try:
+        vp = [int(state.vp[Side.BLUE]), int(state.vp[Side.RED])]
+    except Exception:
+        vp = [0, 0]
+    return {
+        "winner": state.winner.value if getattr(state, "winner", None) else None,
+        "vp": vp,
+        "turns": int(getattr(state, "turn_count", 0)),
+    }
 
 
 def _sha256_json(raw: dict) -> str:
@@ -545,7 +642,7 @@ def compare(a: dict[str, Any], b: dict[str, Any]) -> list[str]:
 
 
 __all__ = [
-    "ReplayFile", "Replayer", "ReplayError", "REPLAY_VERSION",
+    "ReplayFile", "Replayer", "ReplayError", "REPLAY_VERSION", "REPLAY_FORMAT",
     "KIND_MATCH", "KIND_AI_VS_AI",
     "apply_command", "run_ai_turn", "snapshot", "compare",
 ]

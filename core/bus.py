@@ -155,11 +155,11 @@ class EventBus:
     def _dispatch(self, ev: GameEvent, event: str, state: Any,
                   fields: dict) -> GameEvent:
 
-        # 1) 模组钩子：位置参数与 v3.0 的签名保持兼容
+        # 1) 模组钩子（SDK 2.0）：构造完整事件对象交给 handler(ev)
         if self.mods is not None:
-            args = [fields[f] for f in MOD_ARGS.get(event, ())]
             try:
-                self.mods.fire(event, state, *args)
+                from .mods import make_event
+                self.mods.fire(event, make_event(event, state, **fields))
             except Exception as exc:            # noqa: BLE001 - 兜底，绝不中断引擎
                 self._record_error(f"{event} 模组分发异常：{type(exc).__name__}: {exc}")
 

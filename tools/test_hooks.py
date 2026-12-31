@@ -168,6 +168,25 @@ def main() -> int:
     check(any("失败" in m.text for m in st2.log),
           "出错的规则有明确的失败播报")
 
+    # K5（v3.6）：未知字段不再静默——收集为 warning，不影响规则生效
+    errs2: list[str] = []
+    warns2: list[str] = []
+    parsed = hooks.parse_rules([
+        {"id": "typo", "when": {"type": "always", "bogus": 1},
+         "then": [{"type": "message", "text": "仍生效", "txt": "拼错"}]}
+    ], errs2, warns2)
+    check(len(parsed) == 1, "含未知字段的规则仍可解析")
+    check(any("bogus" in w for w in warns2) and any("txt" in w for w in warns2),
+          f"未知字段被收集为 warning（{warns2}）")
+    from core.validate import validate_scenario
+    sc_raw = _scenario_with_rules([
+        {"id": "typo2", "when": {"type": "always"}, 
+         "then": [{"type": "message", "text": "x", "bogus_field": 1}]}
+    ])
+    rep = validate_scenario(sc_raw)
+    check(any(i.code == "rule-field" for i in rep.warnings),
+          "校验报告把规则未知字段列为 warning")
+
     # 坏规则不影响想定加载
     st3 = _scenario_with_rules([{"when": {"type": "永远不存在的条件"},
                                   "then": []}])

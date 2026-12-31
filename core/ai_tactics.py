@@ -166,15 +166,28 @@ def rough_objective_scores(state: "GameState", side: Side, unit: Unit,
     """
     defenders = defenders or {}
     out: list[tuple[float, Tile]] = []
+    # v3.6 WP-6：炮兵/火箭炮按「射界阵位」评估——它们不需要占领目标点，
+    # 但需要能打到敌方目标点/守军的位置；因此允许把敌方目标点纳入候选。
+    artillery = (unit.domain in (Domain.LAND, Domain.INFRA)
+                 and bool(unit.template.weapons)
+                 and all(w.kind.value in ("artillery", "mlrs")
+                         for w in unit.template.weapons))
     for t in state.objective_tiles:
         if unit.template.interceptors > 0 and t.owner is side:
             continue
-        if not unit.template.can_capture and t.owner is not side:
-            continue        # 无占领能力的单位不必去争点
+        if not unit.template.can_capture and t.owner is not side and not artillery:
+            continue        # 无占领能力的单位不必去争点（炮兵例外：去打射界）
         d = rules.dist((unit.x, unit.y), (t.x, t.y))
         n_def = defenders.get((t.x, t.y), 0)
         rough = _objective_weight(side, t, n_def) \
             * (1.0 + t.victory_points * 0.2) / (1.0 + d / 8.0)
+        # 同一目标点已有单位在抢：后来者降权，让两栖分队分头夺点
+        if n_def > 0 and t.owner is not side:
+            rough /= (1.0 + 0.45 * n_def)
+        # 两栖单位优先跨海目标（同陆块的目标交给陆上部队）
+        if getattr(unit.template, "amphibious", False):
+            if not state.map.same_landmass((unit.x, unit.y), (t.x, t.y)):
+                rough *= 1.30
         if effort is not None and (t.x, t.y) == effort:
             rough *= EFFORT_GAIN
         out.append((rough, t))
@@ -805,7 +818,7 @@ def resupply_needed(state: "GameState", side: Side, unit: Unit) -> bool:
             continue
         if ammo_ratio(u) < 0.35 and rules.service_tile(state, u) is not None:
             return False
-    return rules.service_tile(state, unit) is not None
+    return rules.service_tile(state, unit) is None
 
 
 __all__ = [

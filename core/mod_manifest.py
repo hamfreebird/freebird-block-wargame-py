@@ -41,8 +41,8 @@ from typing import Any
 #: manifest 文件名
 MANIFEST_NAME = "mod.json"
 
-#: manifest 的 schema 版本——将来 manifest 结构变了靠它区分
-MANIFEST_SCHEMA = 1
+#: manifest 的 schema 版本（v3.6 SDK 2.0 起为 2）
+MANIFEST_SCHEMA = 2
 
 
 class ManifestError(Exception):
@@ -58,7 +58,9 @@ class ModManifest:
     version: str = "0.0.0"
     author: str = ""
     description: str = ""
-    #: 适配的 SDK 版本范围，如 ">=1.0.0"
+    #: manifest schema 版本（2.0 起必填为 2）
+    schema: int = MANIFEST_SCHEMA
+    #: 适配的 SDK 版本范围，如 ">=2.0.0,<3.0.0"
     api: str = ""
     #: 依赖的其它模组：{mod_id: 版本范围}
     requires: dict[str, str] = field(default_factory=dict)
@@ -205,17 +207,41 @@ def parse_manifest(raw: dict[str, Any], directory: str = "") -> ModManifest:
         return ModManifest(mod_id=mod_id, directory=directory,
                            error="requires 必须是对象")
 
-    known = {"id", "name", "version", "author", "description", "api",
+    raw_schema = raw.get("schema", 1)
+    try:
+        schema = int(raw_schema)
+    except (TypeError, ValueError):
+        return ModManifest(mod_id=mod_id, directory=directory,
+                           error=f"manifest schema 不是整数：{raw_schema!r}")
+
+    known = {"schema", "id", "name", "version", "author", "description", "api",
              "requires", "entry"}
     extra = {k: v for k, v in raw.items() if k not in known}
+    api = str(raw.get("api", "") or "").strip()
+
+    if schema != MANIFEST_SCHEMA:
+        # 1.x 模组正式断代：明确拒绝 + 迁移指引，不静默按旧结构跑
+        return ModManifest(
+            mod_id=mod_id, schema=schema, directory=directory,
+            error=(f"manifest schema {schema} 已停用（当前要求 schema {MANIFEST_SCHEMA}）："
+                   "请添加 \"schema\": 2 并声明 \"api\": \">=2.0.0,<3.0.0\"，"
+                   "钩子回调改为接收事件对象 handler(ev)。详见 SDK.md 迁移指南"),
+        )
+    if not api:
+        return ModManifest(
+            mod_id=mod_id, schema=schema, directory=directory,
+            error=("manifest schema 2 缺少必填字段 api"
+                   "（示例：\"api\": \">=2.0.0,<3.0.0\"）；详见 SDK.md 迁移指南"),
+        )
 
     return ModManifest(
         mod_id=mod_id,
+        schema=schema,
         name=str(raw.get("name", "") or ""),
         version=str(raw.get("version", "") or "0.0.0"),
         author=str(raw.get("author", "") or ""),
         description=str(raw.get("description", "") or ""),
-        api=str(raw.get("api", "") or ""),
+        api=api,
         requires={str(k): str(v) for k, v in requires.items()},
         entry=str(raw.get("entry", "") or "main.py"),
         extra=extra,

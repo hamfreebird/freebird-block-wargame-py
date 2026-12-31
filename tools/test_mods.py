@@ -80,24 +80,24 @@ def register(api):
     api.on("unit_destroyed", _killed)
 
 
-def _before(state, attacker, target, weapon):
+def _before(ev):
     CALLED["before"] += 1
 
 
-def _after(state, attacker, target, weapon, result):
+def _after(ev):
     CALLED["after"] += 1
 
 
-def _damage(state, attacker, target, weapon, damage):
+def _damage(ev):
     CALLED["damage"] += 1
-    return float(damage) * 2.0
+    return float(ev.damage) * 2.0
 
 
-def _turn(state, turn):
+def _turn(ev):
     CALLED["turn"] += 1
 
 
-def _killed(state, unit):
+def _killed(ev):
     CALLED["killed"] += 1
 '''
 
@@ -179,8 +179,10 @@ def test_hooks_fire() -> None:
     class _FakeUnit:
         template = type("T", (), {"armor": 0.0})()
 
-    out = reg.fire("modify_damage", st, _FakeUnit(), _FakeUnit(),
-                   _FakeWeapon(), 100.0)
+    out = reg.fire("modify_damage",
+                   _mods.make_event("modify_damage", st,
+                                    attacker=_FakeUnit(), target=_FakeUnit(),
+                                    weapon=_FakeWeapon(), damage=100.0))
     check(out == 200.0, f"modify_damage 的返回值被传出（100 → {out}）")
     check(mod.CALLED["damage"] >= 1, f"modify_damage 已调用（{mod.CALLED['damage']}）")
 
@@ -318,7 +320,7 @@ def test_entry_path_guard() -> None:
     pkg = os.path.join(base, "evil")
     os.makedirs(pkg, exist_ok=True)
     with open(os.path.join(pkg, "mod.json"), "w", encoding="utf-8") as f:
-        f.write('{"id": "evil", "entry": "../../outside_escape.py"}')
+        f.write('{"schema": 2, "id": "evil", "api": ">=2.0.0,<3.0.0", "entry": "../../outside_escape.py"}')
 
     reg = _mods.load_all([base])
     check(not os.path.exists(marker), "越界入口的文件没有被执行")

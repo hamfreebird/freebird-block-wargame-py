@@ -309,7 +309,15 @@ def movement_profile(unit: Unit) -> tuple:
     兵种（unit_class）**不影响**移动代价——把它算进去会让
     25 个兵种产生 25 份重复的距离场，缓存几乎不命中。
     """
-    return (unit.domain, unit.template.amphibious)
+    # v3.6 WP-5：海面与潜艇的移动代价完全相同，合并为一个剖面，
+    # 避免同一目标点算两份重复的距离场（实测占未命中的 18%）。
+    dom = Domain.SEA if unit.domain in (Domain.SEA, Domain.SUB) else unit.domain
+    return (dom, unit.template.amphibious)
+
+
+def tier_idx_would_miss_near(unit: Unit, goal: tuple[int, int]) -> bool:
+    """起点到目标的直线距离是否已超过近场半径（必然不在近场里）。"""
+    return max(abs(unit.x - goal[0]), abs(unit.y - goal[1])) > NEAR_FIELD_LIMIT
 
 
 def field_to_goal(state: "GameState", unit: Unit, goal: tuple[int, int],
@@ -319,30 +327,37 @@ def field_to_goal(state: "GameState", unit: Unit, goal: tuple[int, int],
 
     用作 AI 的路径梯度：单位每回合沿距离场下降方向前进，避免贪心陷入局部最优。
 
-    **ignore_units：为什么梯度要忽略友军阻挡**
-
-    友军占据会阻挡通行，让距离场每回合都在变——128×128 的想定里，
-    这让 AI 回合的 87% 时间耗在重复计算同一张场上。
-    但友军阻挡是**局部效应**：真正决定能不能过去的是地形。
-
-    因此梯度用「忽略友军阻挡」的纯地形距离场（可缓存），
-    实际能否走到由 :func:`find_path` 精搜时判定（它会考虑阻挡）。
-
-    **两级搜索半径**
-
-    先用小半径（便宜）覆盖近处，单位不在场里才扩大到全图（昂贵但罕见）。
-    这让「近距离目标」的成本降到全图搜索的 1/5，
-    而跨海远征那种远距离目标仍然算得出来。
+    v3.6 WP-5（P10 的正确修法）：
+    * 缓存键 *不再包含 limit*——按固定档位（近场 56 / 全图）缓存完整场，
+      ``limit`` 只是查询端的截断条件（见 :func:`path_cost_to`）。
+      这样同一目标点 + 机动剖面只算一次，不会因为每个单位 ``mp*6+40``
+      不同而把 key 撑爆（v3.5.8 实测 p95 137→299ms 的根因）。
+    * 缓存键 = ``(goal, movement_profile, tier, map_epoch)``；
+      地图世代变化只清理旧世代的条目（保留本世代工作集）。
     """
     if goal not in state.map.tiles:
         return {}
+    tiers = (NEAR_FIELD_LIMIT, _wide_field_limit(state))
     if limit is not None:
-        return _build_field(state, unit, goal, limit, ignore_units)
-    for tier in (NEAR_FIELD_LIMIT, _wide_field_limit(state)):
-        f = _build_field(state, unit, goal, tier, ignore_units)
+        # 传入 limit 时仍按完整档位取场（不生成新 key），仅在返回时截断。
+        # 所有内部调用方只读起点成本，因此对结果无影响。
+        f = field_to_goal(state, unit, goal, None, ignore_units)
+        if not f:
+            return {}
+        return {p: c for p, c in f.items() if c <= limit + 1e-6}
+    start_tier = 0
+    if ignore_units and tier_idx_would_miss_near(unit, goal):
+        # 直线距离已超过近场半径：起点不可能落在近场里，直接算全图档，
+        # 省掉一次注定被丢弃的近场 Dijkstra（语义与旧实现一致：旧的也会
+        # 在近场缺少起点时回退到全图档）。
+        start_tier = 1
+    for tier_idx in range(start_tier, len(tiers)):
+        tier = tiers[tier_idx]
+        f = _build_field(state, unit, goal, tier, ignore_units, tier_idx)
         if not ignore_units or (unit.x, unit.y) in f:
             return f
-    return {}
+    # 两档都不含起点：返回全图档（空 dict 表示不可达）
+    return f
 
 
 #: 距离场缓存条目上限。按内存反推，不是按条数拍的：一条全图场在
@@ -353,66 +368,148 @@ _FIELD_CACHE_LIMIT = 192
 
 
 def _build_field(state: "GameState", unit: Unit, goal: tuple[int, int],
-                 limit: float, ignore_units: bool) -> dict[tuple[int, int], float]:
-    """计算指定半径的距离场（带缓存）。
+                 limit: float, ignore_units: bool,
+                 tier: int = 0) -> dict[tuple[int, int], float]:
+    """计算指定半径的距离场（带缓存，v3.6 WP-5 优化版）。
 
-    缓存容量是**按内存**定的，不是按条数拍的：实测 256×256 上一条全图
-    距离场约 8.5k 个格点、约 0.9MB（dict 的键是 tuple），96 条就是 ~85MB。
-    所以不能像审计建议的那样直接放到 512 条（那是 450MB）。
-
-    工作集 = 单位机动剖面数 × 目标点数，实测 128×128 为 87 条、
-    256×256 为 94 条——旧上限 96 是**贴着工作集的悬崖**，多一个目标点
-    就开始周期性整表清空。这里改成 128 条 + 「满了淘汰最旧的四分之一」：
-    正常地图永不触发淘汰，异常地图也不会一次丢掉全部工作集。
+    缓存键不含 ``limit``：档位编号 ``tier`` 是固定的小整数。
+    内层循环改为扁平索引 + 预计算通行代价表 + 列表距离表，语义与旧实现一致。
+    空中单位的地形场可直接解析（1.0 / √2），无需 Dijkstra。
     """
     import heapq
 
-    # 缓存：纯地形距离场在地图不变时完全稳定，命中率极高
     cache = None
     if ignore_units:
         cache = getattr(state, "_field_cache", None)
         if cache is None:
             cache = state._field_cache = {}
-        ck = (goal, movement_profile(unit), round(limit, 1), state.map_epoch)
-        # G9（第六轮）：键含世代但旧条目从不清，实测 154/154 全是死数据。
-        # 世代变化时只清旧条目，保留本世代工作集。
+        epoch = int(getattr(state, "_move_epoch", state.map_epoch))
+        ck = (goal, movement_profile(unit), tier, epoch)
         if len(cache) > 32:
-            for old_key in [k for k in cache if k[-1] != state.map_epoch]:
+            for old_key in [k for k in cache if k[-1] != epoch]:
                 del cache[old_key]
         hit = cache.get(ck)
         if hit is not None:
             return hit
 
+    md = state.map
+    W, H = md.width, md.height
+    epoch = int(getattr(state, "_move_epoch", state.map_epoch))
+    grid_cache = getattr(state, "_field_grid", None)
+    if grid_cache is None or grid_cache[0] != epoch or grid_cache[1] is not md:
+        grid = [md.tiles[(x, y)] for y in range(H) for x in range(W)]
+        state._field_grid = (epoch, md, grid)
+    else:
+        grid = grid_cache[2]
+
+    gx, gy = goal
+    g_idx = gy * W + gx
     field: dict[tuple[int, int], float] = {goal: 0.0}
-    pq: list[tuple[float, tuple[int, int]]] = [(0.0, goal)]
+    dom = unit.domain
+
+    if dom is Domain.AIR:
+        # 空中：任何格子代价 1.0，8 邻域对角 √2，解析解
+        for y in range(H):
+            for x in range(W):
+                if x == gx and y == gy:
+                    continue
+                dx = abs(x - gx); dy = abs(y - gy)
+                c = min(dx, dy) * 1.41421356 + abs(dx - dy)
+                if c <= limit:
+                    field[(x, y)] = c
+        if cache is not None:
+            cache[ck] = field
+        return field
+
+    # 预计算通行代价表（None=不可通行）与海拔；忽略单位时与 tile_move_cost 等价。
+    # 同一 (剖面, 世代) 的所有目标点共用一张表——每场战斗只算一次。
+    side = unit.side
+    neutral = Side.NEUTRAL
+    water = Terrain.WATER
+    is_sea = dom in (Domain.SEA, Domain.SUB)
+    amph = bool(unit.template.amphibious)
+    trav_cache = getattr(state, "_field_trav", None)
+    if trav_cache is None:
+        trav_cache = state._field_trav = {}
+    tkey = (movement_profile(unit), epoch)
+    tv = trav_cache.get(tkey)
+    if tv is None or len(tv[0]) != W * H:
+        trav: list[float | None] = [None] * (W * H)
+        elev: list[int] = [0] * (W * H)
+        for i, t in enumerate(grid):
+            elev[i] = t.elevation
+            if is_sea:
+                if not t.passable_sea:
+                    trav[i] = None
+                elif t.terrain is water:
+                    trav[i] = 1.0
+                else:
+                    trav[i] = 1.6
+            else:
+                tr = t.terrain
+                if tr is water:
+                    trav[i] = 2.4 if amph else None
+                else:
+                    base = tr.move_cost
+                    if base >= 90:
+                        trav[i] = None
+                    else:
+                        if t.fort > 0 and t.fort_owner is not neutral and t.fort_owner is not side:
+                            base += 0.55 * t.fort
+                        trav[i] = base
+        if len(trav_cache) > 32:
+            trav_cache.clear()
+        trav_cache[tkey] = (trav, elev)
+    else:
+        trav, elev = tv
+
+    dist: list[float] = [1e18] * (W * H)
+    dist[g_idx] = 0.0
+    pq: list[tuple[float, int]] = [(0.0, g_idx)]
+    # 邻居表与地图绑定、只建一次：省掉每邻格的 divmod / 边界判断
+    nbr_cache = getattr(state, "_field_neighbors", None)
+    if nbr_cache is None or nbr_cache[0] is not md:
+        nbrs: list[tuple[tuple[int, float], ...]] = []
+        for y in range(H):
+            for x in range(W):
+                base = y * W
+                lst = []
+                for dx, dy in NEIGHBORS_8:
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < W and 0 <= ny < H:
+                        lst.append((ny * W + nx,
+                                    1.41421356 if dx and dy else 1.0))
+                nbrs.append(tuple(lst))
+        state._field_neighbors = (md, nbrs)
+    else:
+        nbrs = nbr_cache[1]
+    heappop = heapq.heappop
+    heappush = heapq.heappush
+    use_climb = not is_sea
+
     while pq:
-        cost, (cx, cy) = heapq.heappop(pq)
-        if cost > field.get((cx, cy), 1e9) or cost > limit:
+        cost, idx = heappop(pq)
+        if cost > dist[idx] or cost > limit:
             continue
-        for dx, dy in NEIGHBORS_8:
-            nx, ny = cx + dx, cy + dy
-            if not state.map.in_bounds(nx, ny):
-                continue
-            step = tile_move_cost(state, unit, nx, ny, (cx, cy),
-                                  block_friendly=False, ignore_units=ignore_units)
+        prev_elev = elev[idx]
+        for ni, mult in nbrs[idx]:
+            step = trav[ni]
             if step is None:
                 continue
-            ncost = cost + step * step_cost(dx, dy)
-            if ncost > limit:
+            if use_climb and elev[ni] > 400 and elev[ni] - prev_elev > 400:
+                step += 1.0
+            ncost = cost + step * mult
+            if ncost > limit or ncost >= dist[ni]:
                 continue
-            if ncost < field.get((nx, ny), 1e9):
-                field[(nx, ny)] = ncost
-                heapq.heappush(pq, (ncost, (nx, ny)))
+            dist[ni] = ncost
+            field[(ni % W, ni // W)] = ncost
+            heappush(pq, (ncost, ni))
     if cache is not None:
         if len(cache) >= _FIELD_CACHE_LIMIT:
-            # 淘汰最旧的一批（dict 保序），而不是 clear()：
-            # 整表清空会让下一次调用把整个工作集重新算一遍——实测 256×256
-            # 单方相位因此多花 13%。清四分之一既腾出空间，又保住大部分热点。
             for stale in list(cache)[: max(1, _FIELD_CACHE_LIMIT // 4)]:
                 cache.pop(stale, None)
         cache[ck] = field
     return field
-
 
 
 # 距离场的搜索半径上限（机动代价）。128×128 的想定里，
@@ -452,8 +549,14 @@ def path_cost_to(state: "GameState", unit: Unit,
     传不同值会让缓存失效——实测传 `mp*6+40` 反而把 strait 的 p95
     从 137ms 推到 299ms，因此调用方目前不传。
     """
-    f = field_to_goal(state, unit, goal, limit=limit, ignore_units=True)
-    return f.get((unit.x, unit.y))
+    # WP-5：先取完整缓存场，再在查询端按 limit 截断（不再让 limit 进缓存键）
+    f = field_to_goal(state, unit, goal, ignore_units=True)
+    cost = f.get((unit.x, unit.y))
+    if cost is None:
+        return None
+    if limit is not None and cost > limit + 1e-6:
+        return None
+    return cost
 
 
 def is_reachable(state: "GameState", unit: Unit,

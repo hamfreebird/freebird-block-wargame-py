@@ -57,6 +57,24 @@ class RuleError(Exception):
     """规则定义或求值出错。"""
 
 
+#: v3.6 K5：已知字段集——未识别字段不再静默忽略，收集成 warning。
+_RULE_KEYS = {"id", "name", "when", "then", "once", "enabled"}
+_CONDITION_KEYS = {"type", "side", "template", "count", "value", "turn",
+                   "x", "y", "radius", "text", "conditions"}
+_EFFECT_KEYS = {"type", "side", "template", "count", "x", "y", "radius",
+                "damage", "weapon", "weather", "name", "owner", "value",
+                "text", "message"}
+
+
+def _warn_unknown(raw: Any, known: set[str], where: str,
+                  warnings: list[str] | None) -> None:
+    if warnings is None or not isinstance(raw, dict):
+        return
+    for key in raw:
+        if key not in known:
+            warnings.append(f"{where}未识别字段 '{key}'（已忽略）")
+
+
 # --------------------------------------------------------------------------- #
 # 条件
 # --------------------------------------------------------------------------- #
@@ -91,14 +109,16 @@ class Condition:
     children: list["Condition"] = field(default_factory=list)
 
     @staticmethod
-    def parse(raw: Any, where: str = "") -> "Condition":
+    def parse(raw: Any, where: str = "",
+              warnings: list[str] | None = None) -> "Condition":
         if not isinstance(raw, dict):
             raise RuleError(f"{where}条件必须是对象")
+        _warn_unknown(raw, _CONDITION_KEYS, where, warnings)
         ctype = str(raw.get("type", "always"))
         if ctype not in CONDITION_TYPES:
             raise RuleError(f"{where}未知条件类型 '{ctype}'，"
                             f"可选值：{'、'.join(CONDITION_TYPES)}")
-        kids = [Condition.parse(k, f"{where}{ctype}.")
+        kids = [Condition.parse(k, f"{where}{ctype}.", warnings)
                 for k in raw.get("conditions", [])]
         return Condition(
             type=ctype,
@@ -235,9 +255,11 @@ class Effect:
     text: str = ""
 
     @staticmethod
-    def parse(raw: Any, where: str = "") -> "Effect":
+    def parse(raw: Any, where: str = "",
+              warnings: list[str] | None = None) -> "Effect":
         if not isinstance(raw, dict):
             raise RuleError(f"{where}效果必须是对象")
+        _warn_unknown(raw, _EFFECT_KEYS, where, warnings)
         etype = str(raw.get("type", "message"))
         if etype not in EFFECT_TYPES:
             raise RuleError(f"{where}未知效果类型 '{etype}'，"
@@ -276,15 +298,17 @@ class Rule:
     enabled: bool = True
 
     @staticmethod
-    def parse(raw: Any, where: str = "") -> "Rule":
+    def parse(raw: Any, where: str = "",
+              warnings: list[str] | None = None) -> "Rule":
         if not isinstance(raw, dict):
             raise RuleError(f"{where}规则必须是对象")
+        _warn_unknown(raw, _RULE_KEYS, where, warnings)
         when_raw = raw.get("when", {"type": "always"})
-        when = Condition.parse(when_raw, f"{where}when.")
+        when = Condition.parse(when_raw, f"{where}when.", warnings)
         effects_raw = raw.get("then", [])
         if not isinstance(effects_raw, list):
             raise RuleError(f"{where}then 必须是数组")
-        effects = [Effect.parse(e, f"{where}then[{i}].")
+        effects = [Effect.parse(e, f"{where}then[{i}].", warnings)
                    for i, e in enumerate(effects_raw)]
         return Rule(
             id=str(raw.get("id", "")),
@@ -299,7 +323,8 @@ class Rule:
         return self.name or self.id or "规则"
 
 
-def parse_rules(raw: Any, errors: list[str] | None = None) -> list[Rule]:
+def parse_rules(raw: Any, errors: list[str] | None = None,
+                warnings: list[str] | None = None) -> list[Rule]:
     """从想定 JSON 解析规则列表。
 
     `errors`（第九轮 K6）：传入列表时，坏规则记进 `errors` 并跳过，
@@ -314,7 +339,7 @@ def parse_rules(raw: Any, errors: list[str] | None = None) -> list[Rule]:
     out: list[Rule] = []
     for i, item in enumerate(raw):
         try:
-            out.append(Rule.parse(item, f"rules[{i}]."))
+            out.append(Rule.parse(item, f"rules[{i}].", warnings))
         except RuleError as exc:
             if errors is None:
                 raise

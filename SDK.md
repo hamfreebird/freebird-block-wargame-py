@@ -1,9 +1,11 @@
 # 方块兵棋 · 扩展开发手册（SDK API 参考）
 
-> 适用版本：**v3.5.11**（v3.5 系列终版）
+> 适用版本：**v3.6.0**（v3.6 协议与地基）
 >
-> **迁移提示**：v3.6 起将引入破坏性更新，模组 manifest、命令流与存档协议
-> 可能不兼容。为 v3.5.11 编写的模组在 v3.6 中不保证继续可用。 ｜ SDK API 版本：**`core.mods.API_VERSION` = 1.1.0**
+> **v3.6.0 是破坏性更新**：SDK 升级到 2.0.0（manifest schema 2、事件对象钩子
+> `handler(ev)`、生命周期 `on_load`/`on_unload`、注册 API 返回 id 与严格校验）；
+> 存档 v7、回放 v4（v3 断代）、想定包 v3。系统迁移步骤见
+> [`MIGRATION_v3.6.md`](MIGRATION_v3.6.md)。 ｜ SDK API 版本：**`core.mods.API_VERSION` = 2.0.0**
 >
 > 本文面向三类读者：**想定作者**（只写 JSON）、**模组作者**（写 Python）、
 > **引擎改造者**（改核心代码）。三条路线的稳定性承诺不同，见 §1.2。
@@ -41,6 +43,7 @@
   - [5.5 本地化注入](#55-本地化注入)
   - [5.6 依赖与版本匹配](#56-依赖与版本匹配)
   - [5.7 错误隔离与调试](#57-错误隔离与调试)
+  - [5.8 从 1.x 迁移到 2.0](#58-从-1x-迁移到-20)
 - [6. 命令流与回放 API](#6-命令流与回放-api)
   - [6.1 Command 与 CommandLog](#61-command-与-commandlog)
   - [6.2 命令执行器](#62-命令执行器)
@@ -85,7 +88,7 @@
 `core.mods` 是 SDK 的稳定层，三条承诺：
 
 1. **API 版本号**——`core.mods.API_VERSION` 随不兼容变更递增。
-   模组在 `mod.json` 里声明 `"api": ">=1.0.0"`，范围不匹配时**拒绝加载并说明原因**，
+   模组在 `mod.json` 里声明 `"schema": 2` 与 `"api": ">=2.0.0,<3.0.0"`，范围不匹配时**拒绝加载并说明原因**，
    而不是等运行时炸。
 2. **公开 API 白名单**——`core.mods.PUBLIC_API` 列出可用的方法名。
    以 `_` 开头的一律是内部实现，可随时变。
@@ -101,12 +104,12 @@
 
 | 常量 | 当前值 | 管什么 | 升级时的行为 |
 |---|---|---|---|
-| `core.version.GAME_VERSION` | `3.5.11` | 程序版本 | 提示「文件由更新/更早版本制作」 |
-| `core.mods.API_VERSION` | `1.1.0` | 模组 SDK 接口 | 范围不匹配 → 拒绝加载 |
-| `core.mod_manifest.MANIFEST_SCHEMA` | `1` | `mod.json` 结构 | 预留 |
-| `core.pkg.PACKAGE_VERSION` | `2` | 想定包 `.bwscn` | 高于程序支持 → 拒绝导入 |
-| `core.replay.REPLAY_VERSION` | `2` | 回放 `.bwrep` | 高于程序支持 → 拒绝播放 |
-| `core.save.SAVE_VERSION` | `6` | 存档 | 低于当前版逐版迁移（`core.save.MIGRATIONS`），高于当前版拒绝 |
+| `core.version.GAME_VERSION` | `3.6.0` | 程序版本 | 提示「文件由更新/更早版本制作」 |
+| `core.mods.API_VERSION` | `2.0.0` | 模组 SDK 接口 | 范围不匹配 / 1.x → 拒绝加载并提示迁移 |
+| `core.mod_manifest.MANIFEST_SCHEMA` | `2` | `mod.json` 结构 | schema 1 → 拒绝并给迁移指引 |
+| `core.pkg.PACKAGE_VERSION` | `3` | 想定包 `.bwscn` | 高于程序支持 → 拒绝导入；v2 可读想定 |
+| `core.replay.REPLAY_VERSION` | `4` | 回放 `.bwrep` | 高于程序支持 → 拒绝；**低于 4 断代**（可读错误） |
+| `core.save.SAVE_VERSION` | `7` | 存档 | 低于当前版逐版迁移（`5→6→7`），高于当前版拒绝 |
 | `core.config.CONFIG_VERSION` | 见源码 | 用户配置 | 结构变化时迁移 |
 
 **通用规则：读旧文件必须成功，读新文件必须报错。**
@@ -511,6 +514,7 @@ engineer, heli, attack_heli, transport, amphib。
 ### 5.1 最小模组
 
 放在用户数据目录的 `mods/` 下（每个目录一个模组）或安装目录 `data/mods/`。
+推荐目录式（带 `mod.json`）；单文件 `.py` 仍可加载，但会记一条「缺 manifest」警告。
 
 `mods/hello/main.py`：
 
@@ -523,7 +527,8 @@ def register(api):
         "name": "问候炮",
         "kind": "gun",
         "targets": ["land"],
-        "range": 2.0,
+        "range_max": 2.0,
+        "range_min": 0.3,
         "pk": 0.5,
         "damage": 15,
         "ammo": 6,
@@ -531,48 +536,53 @@ def register(api):
     api.add_unit({
         "id": "hello_tank",
         "name": "问候坦克",
-        "class": "mbt",
+        "class": "main_battle_tank",
         "domain": "land",
         "hp": 120,
         "mp": 3.0,
-        "armor": 6,
-        "weapons": ["hello_gun"],
+        "armor": 0.3,
+        "weapons": [{"ref": "hello_gun", "ammo": 6}],
     })
     api.on("modify_damage", boost)
     api.log("问候模组已加载")
 
-def boost(state, attacker, target, weapon, damage):
-    # 返回新伤害值；返回 None 表示不改
-    if weapon.id == "hello_gun":
-        return damage * 1.5
+def boost(ev):
+    # SDK 2.0：回调只接收一个事件对象；返回新伤害值，None 表示不改
+    if ev.weapon is not None and ev.weapon.id == "hello_gun":
+        return ev.damage * 1.5
     return None
-```
 
-只要导出 `register(api)` 就算一个模组（无 `mod.json` 也能加载，但会记一条
-「不规范」警告）。
+def on_load(api):
+    api.log("hello: loaded")
+
+def on_unload(api):
+    api.log("hello: unloaded")
+```
 
 ### 5.2 mod.json 清单
 
 ```json
 {
+  "schema": 2,
   "id": "hello",
   "name": "问候模组",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "author": "someone",
   "description": "一句话说明",
-  "api": ">=1.0.0",
-  "requires": { "other_mod": ">=1.0.0" },
+  "api": ">=2.0.0,<3.0.0",
+  "requires": { "other_mod": ">=2.0.0" },
   "entry": "main.py"
 }
 ```
 
 | 字段 | 必填 | 说明 |
 |---|---|---|
+| `schema` | ✔ | **必须为 `2`**；缺省或 1 视为 1.x，拒绝加载并给迁移指引 |
+| `api` | ✔ | 适配的 SDK 版本范围，如 `>=2.0.0,<3.0.0`；范围不含 2.0.0 拒绝 |
 | `id` | ✔ | 唯一标识，与依赖声明的键一致 |
 | `name` / `version` / `author` / `description` | | 展示用 |
-| `api` | | 适配的 SDK 版本范围，如 `>=1.0.0`、`>=1.0.0,<2.0.0` |
 | `requires` | | `{mod_id: 版本范围}`，不满足则拒绝加载 |
-| `entry` | | 入口文件名，默认 `main.py` |
+| `entry` | | 入口文件名，默认 `main.py`（不得跳出模组目录） |
 
 未识别的字段会原样保留在 `extra` 里，方便社区自定义。
 
@@ -580,48 +590,70 @@ def boost(state, attacker, target, weapon, damage):
 
 白名单（`core.mods.PUBLIC_API`）共 10 个方法，全部有版本承诺：
 
-| 方法 | 作用 |
-|---|---|
-| `add_weapon(data)` | 注册武器，字段同 §2.2 |
-| `add_sensor(data)` | 注册传感器，字段同 §2.3 |
-| `add_unit(data)` | 注册兵种，字段同 §2.4 |
-| `add_mount(data)` | 注册挂载预设（武器 + 备弹组合） |
-| `add_icon(unit_id, path)` | 为兵种指定图标（相对模组目录，PNG/SVG） |
-| `add_localization(lang, entries)` | 注入词条（§5.5） |
-| `set_metadata(key, value)` | 自定义元数据，供其它模组查询 |
-| `require(mod_id, spec)` | 声明依赖（也可写在 `mod.json`） |
-| `on(event, fn)` | 订阅规则钩子（§5.4） |
-| `log(message)` | 加载期输出一条信息 |
+| 方法 | 作用 | 返回值 |
+|---|---|---|
+| `add_weapon(data)` | 注册武器，字段同 §2.2 | 注册 id（`str`） |
+| `add_sensor(data)` | 注册传感器，字段同 §2.3 | 注册 id（`str`） |
+| `add_unit(data)` | 注册兵种，字段同 §2.4 | 注册 id（`str`） |
+| `add_mount(data)` | 注册挂载预设（武器 + 备弹组合） | 注册 id（`str`） |
+| `add_icon(unit_id, path)` | 为兵种指定图标（相对模组目录，PNG/SVG） | `None` |
+| `add_localization(lang, entries)` | 注入词条（§5.5） | `None` |
+| `set_metadata(key, value)` | 自定义元数据，供其它模组查询 | `None` |
+| `require(mod_id, spec)` | 声明依赖（也可写在 `mod.json`） | `None` |
+| `on(event, fn)` | 订阅规则钩子（§5.4） | `None` |
+| `log(message)` | 加载期输出一条信息 | `None` |
 
-所有方法失败时抛 `core.mods.ModError`，消息里带模组 id。
+**2.0 严格注册契约**：
+
+- `add_weapon` / `add_unit` / `add_sensor` / `add_mount` 返回注册 id；
+- 同一模组内**重复 id** 或字段非法（缺 `id`、非字典等）**立即抛 `core.mods.ModError`**，
+  错误带字段路径（如 `add_weapon.id 重复：'hello_gun'`），不再静默吞；
+- 注入阶段解析失败仍逐条记入 `reg.errors`，其它模组/条目不受影响。
 
 ### 5.4 规则钩子
 
-十个事件（`core.mods.HOOK_EVENTS`），签名以 `core.mods.HOOK_SIGNATURES` 为准。
-按用途分两类——**能改结果的**只有前三个：
+十个事件（`core.mods.HOOK_EVENTS`）。**SDK 2.0 所有回调统一为 `handler(ev)`**，
+签名以 `core.mods.HOOK_SIGNATURES`（全为 `"(ev)"`）与字段表
+`core.mods.HOOK_FIELDS` 为准。`ev` 是 `core.mods.ModEvent`：
 
-| 事件 | 回调签名 | 返回值 | 何时触发 |
+- 通用字段：`ev.name`（事件名）、`ev.state`（对局 `GameState`）、
+  `ev.turn`（事件带 `turn` 或取 `state.turn_count`）；
+- 事件字段可直接属性访问（`ev.attacker` / `ev.damage` …），也支持
+  `ev["字段"]`、`ev.get(字段, 默认)`、`字段 in ev`；
+- 参数个数不符（旧的位置参数签名）在 `api.on()` 时即抛 `ModError`。
+
+能改结果的只有前三个：
+
+| 事件 | 回调 | 事件对象字段 | 返回值 | 何时触发 |
+|---|---|---|---|---|
+| `before_fire` | `handler(ev)` | `attacker`, `target`, `weapon` | 忽略 | 解算前（可改状态） |
+| `after_fire` | `handler(ev)` | `attacker`, `target`, `weapon`, `result` | 忽略 | 一次射击结算完 |
+| `modify_damage` | `handler(ev)` | `attacker`, `target`, `weapon`, `damage` | **新伤害值**或 `None` | 伤害应用前 |
+
+通知型（只播报既成事实，改不了它）：
+
+| 事件 | 回调 | 事件对象字段 | 何时触发 |
 |---|---|---|---|
-| `before_fire` | `(state, attacker, target, weapon)` | 忽略 | 解算前（可改状态） |
-| `after_fire` | `(state, attacker, target, weapon, result)` | 忽略 | 一次射击结算完 |
-| `modify_damage` | `(state, attacker, target, weapon, damage)` | **新伤害值**或 `None` | 伤害应用前 |
-
-通知型（v3.3 新增，**只播报既成事实，改不了它**）：
-
-| 事件 | 回调签名 | 何时触发 |
-|---|---|---|
-| `turn_start` | `(state, turn)` | 回合物资结算完成、玩家可操作之前 |
-| `turn_end` | `(state, turn)` | 本回合结束、清理动作之前 |
-| `unit_destroyed` | `(state, unit)` | 单位被摧毁（任何原因） |
-| `unit_damaged` | `(state, unit, damage, by)` | 单位受损（未必摧毁） |
-| `facility_struck` | `(state, tile, damage, by)` | 机场 / 港口 / 枢纽被打 |
-| `facility_captured` | `(state, side, x, y, by)` | 设施易手 |
-| `objective_captured` | `(state, side, x, y, by)` | 目标点易手 |
+| `turn_start` | `handler(ev)` | `turn` | 回合物资结算完成、玩家可操作之前 |
+| `turn_end` | `handler(ev)` | `turn` | 本回合结束、清理动作之前 |
+| `unit_destroyed` | `handler(ev)` | `unit`（另带 `cause`, `by`） | 单位被摧毁（任何原因） |
+| `unit_damaged` | `handler(ev)` | `unit`, `damage`, `by` | 单位受损（未必摧毁） |
+| `facility_struck` | `handler(ev)` | `tile`, `damage`, `by` | 机场 / 港口 / 枢纽被打 |
+| `facility_captured` | `handler(ev)` | `side`, `x`, `y`, `by` | 设施易手 |
+| `objective_captured` | `handler(ev)` | `side`, `x`, `y`, `by` | 目标点易手 |
 
 `result` 是 `core.engine.FireResult`，含 `ok` / `message` / `hits` / `damage` /
 `destroyed` / `intercepted` / `flight` 等字段。
 
-钩子里的 `state` 是 `core.engine.GameState`——**可以读取任何字段，但改状态
+**生命周期钩子**（模块级函数，不在 `api.on` 订阅表里，见
+`core.mods.LIFECYCLE_HOOKS`）：
+
+```python
+def on_load(api): ...     # register(api) 之后调用
+def on_unload(api): ...   # 模组卸载（ModRegistry.unload_all）时调用
+```
+
+钩子里的 `ev.state` 是 `core.engine.GameState`——**可以读取任何字段，但改状态
 请走它自己的方法**（`fire` / `move_unit` / `deploy_decoy` …），
 直接改内部字段会让回放与原局分叉。
 
@@ -632,7 +664,7 @@ def boost(state, attacker, target, weapon, damage):
 ```
 引擎状态改变处 ──emit(name, state, **fields)──▶ 总线
                                                 ├─▶ 历史（最近 96 条，state.bus.recent()）
-                                                ├─▶ 模组钩子（本节表格的签名）
+                                                ├─▶ 模组钩子（事件对象 ev）
                                                 └─▶ 本地订阅者 (state, event)
 ```
 
@@ -649,7 +681,8 @@ def boost(state, attacker, target, weapon, damage):
   引擎照常往下走；但**别依赖这一点**，`tools/test_bus.py` 会把异常打出来。
 
 要「看」事件而不用改引擎的场合（战报增强、成就、外部日志），订阅总线即可；
-要「改」结果的场合，用上面三个 `modify_*` / `before_*` 钩子。两类接口不要混用。
+要「改」结果的场合，用上面三个 `modify_damage` / `before_fire` / `after_fire` 钩子。
+两类接口不要混用。
 
 ### 5.5 本地化注入
 
@@ -668,7 +701,7 @@ def register(api):
 ### 5.6 依赖与版本匹配
 
 ```json
-"requires": { "core_extras": ">=1.2.0,<2.0.0" }
+"requires": { "core_extras": ">=2.0.0,<3.0.0" }
 ```
 
 加载器按声明顺序检查：依赖缺失 / 版本不匹配 → **本模组不加载**，并在
@@ -681,19 +714,35 @@ def register(api):
 | 情形 | 结果 |
 |---|---|
 | 语法错误 | 该模组不加载，其它模组正常 |
-| `register` 抛异常 | 同上 |
-| 缺 `register` | 同上，提示「未导出 register(api)」 |
+| `register` / `on_load` 抛异常 | 同上 |
+| 缺 `register` 且缺 `on_load` | 同上，提示「未导出 register(api)」 |
+| 旧 manifest（schema 1 / 缺 api / api 1.x） | 拒绝加载，错误写明迁移指引，不执行模组代码 |
+| 钩子订阅旧位置参数签名 | 加载期 `ModError`，提示改 `handler(ev)` |
 | 钩子内部抛异常 | 记录一条错误，**该次钩子跳过**，对局继续 |
 
 调试三板斧：
 
 ```bash
 python main.py --check      # 数据与模组注册情况
-python tools/test_mods.py   # 模组加载 / 隔离 / 钩子
-python tools/test_sdk.py    # 清单 / 版本承诺 / 依赖 / 词条注入
+python tools/test_mods.py   # 模组加载 / 隔离 / 事件对象钩子
+python tools/test_sdk.py    # 清单 / 版本承诺 / 依赖 / 生命周期 / 注入
 ```
 
 模组加载摘要会写进用户配置的 `last_mods` 字段，主菜单出错时也会显示 `self.error`。
+
+### 5.8 从 1.x 迁移到 2.0
+
+1. `mod.json` 加 `"schema": 2`，把 `api` 改为 `">=2.0.0,<3.0.0"`；
+2. 所有 `api.on(...)` 回调改为**只收一个参数** `def fn(ev):`；
+   从 `ev.state` 取对局，从 `ev.attacker` / `ev.target` / `ev.weapon` /
+   `ev.damage` / `ev.result` / `ev.unit` / `ev.tile` / `ev.side` / `ev.x` /
+   `ev.y` / `ev.by` / `ev.turn` 取字段；
+3. 返回值语义不变：`modify_damage` 返回新伤害值或 `None`，其余忽略返回值；
+4. 如果之前靠 `add_*` 的副作用（无返回值），2.0 返回 id 可忽略；
+   同一模组内不要重复注册同一 id（会抛 `ModError`）；
+5. 需要加载/卸载时初始化就用 `on_load(api)` / `on_unload(api)`。
+
+参照实现：`examples/mods/example_laser/` 与 `examples/mods/example_orbital.py`。
 
 ---
 
@@ -764,16 +813,25 @@ path, note = rf2.materialize_scenario(["data/maps", user_maps_dir], user_maps_di
 
 | 字段 | 说明 |
 |---|---|
+| `format` | v4 固定 `"bwreplay"`（v4 必填） |
 | `scenario` | 想定文件名 |
 | `seed` | 对局种子 |
 | `player_side` | 玩家阵营 |
 | `commands` | 命令流（观战回放为空） |
-| `version` | 回放格式版本 |
+| `version` | 回放格式版本（当前 **4**；v3 及更早加载即报错断代） |
 | `kind` | `match`（命令流）/ `ai_vs_ai`（观战） |
 | `game_version` | 制作版本 |
 | `scenario_sha256` | 想定**内容**指纹 |
 | `scenario_data` | 内嵌想定（分享用） |
+| `turns` | v4：按回合分块的命令数组 |
+| `turn_offsets` | v4：每回合在 `commands` 的起始下标 |
+| `turn_hashes` | v4：每回合内容哈希（尾部损坏可定位回合） |
+| `result` | v4：`{"winner", "vp", "turns"}` 结果摘要 |
 | `note` | 备注 |
+
+`ReplayFile.load()` 对 v4 会校验回合哈希与分块一致性；v3 及更早抛
+`ReplayError`（可读中文提示，可用 v3.5.11 观看或用
+`tools/replay_v3_dump.py` 只读导出）。
 
 `materialize_scenario(search_dirs, writable_dir)` 的匹配顺序：
 **内容一致**的本地文件 → 内嵌想定 → 同名文件（带告警）。
@@ -817,16 +875,19 @@ print(m.summary())
 本质是 zip：
 
 ```
-package.json          清单：格式版本、名称、作者、游戏版本、逐文件 sha256
+package.json          清单：格式版本（v3）、名称、作者、created_by、
+                      min_game_version、逐文件 sha256
 maps/<id>.json        想定（含部署、事件、规则、元数据）
 armory.json           武器覆盖（可选，只写与内置库不同的部分）
+replay.bwrep          内嵌回放（v3 可选，v4 格式；角色 role=replay）
 ```
 
 ```python
 from core import pkg
 
 pkg.export_package(["data/maps/my_map.json"], armory_path, "out/my_map.bwscn",
-                   name="我的想定", author="someone", include_armory=False)
+                   name="我的想定", author="someone", include_armory=False,
+                   replay_path="replays/demo.bwrep")   # 可选：内嵌 v4 回放
 man = pkg.inspect_package("out/my_map.bwscn")     # 只读清单
 res = pkg.import_package("out/my_map.bwscn", user_maps_dir, armory_path)
 print(res.notes)                                  # 版本差异 / 覆盖提示
@@ -838,7 +899,8 @@ print(res.notes)                                  # 版本差异 / 覆盖提示
 2. **sha256 不符** → 拒绝，并区分「传输损坏」与「内容不对」；
 3. **结构非法**（缺 `deployments`、不是合法 JSON）→ 拒绝，且**不落盘**。
 
-旧格式包（版本 1，无校验和）仍可导入，只是无法验证完整性。
+旧格式包：v1（无校验和）仍可导入，只是无法验证完整性；v2 包仍可导入想定，
+包内若含 v3 回放会提示「旧格式不可播」（想定照常导入）。导出时一律写 v3。
 
 ### 7.2 回放 .bwrep
 
@@ -849,6 +911,9 @@ print(res.notes)                                  # 版本差异 / 覆盖提示
   也不会误判成「另一张图」。
 
 观战回放（`kind` 为 `ai_vs_ai`）不含命令流，只有种子：整局由种子唯一决定。
+
+v4 的回放条按 `turns` / `turn_offsets` 定位回合，尾部损坏由 `turn_hashes`
+指出具体回合；v3 及更早格式在 v3.6 断代，加载时给可读 `ReplayError`。
 
 ---
 
@@ -1045,3 +1110,4 @@ v3.3.1 起兜底会计数（`dice.FALLBACK_CALLS`），`diag` 的 L26 要求一�
 | v2.2 | 规则钩子系统（声明式 `rules`，条件 + 效果） |
 | v3.0 | 官方 SDK：`mod.json` 清单、`API_VERSION`、公开 API 白名单、分层语言包、图标包 |
 | v3.2 | 本文档；想定包格式 v2（版本标记 + sha256）；回放格式 v2（内嵌想定 + 指纹）；AI 观战 API |
+| v3.6 | **SDK 2.0（破坏性）**：manifest schema 2、事件对象钩子 `handler(ev)`、生命周期 `on_load`/`on_unload`、注册 API 返回 id/严格校验；存档 v7（自动迁移）、回放 v4（v3 断代）、想定包 v3 |

@@ -1,9 +1,10 @@
 # 方块兵棋 · 完整游戏指南
 
-> 版本：2026-12 · v3.5.11 · 适用 `main.py` 与全部数据文件
+> 版本：2026-12 · v3.6.0 · 适用 `main.py` 与全部数据文件
 >
-> **v3.5.11 是 v3.5 系列终版**；v3.6 将引入破坏性更新（存档 / 回放 / 模组协议
-> 不兼容风险），升级前请备份 `saves/` 与 `mods/`。详见 README 版本路线公告。
+> **v3.6.0 是破坏性更新**（存档 v7 自动迁移 / 回放 v4、v3 断代 / 模组 SDK 2.0、
+> 想定包 v3）。升级前请备份 `saves/` 与 `mods/`；迁移步骤见
+> [`MIGRATION_v3.6.md`](MIGRATION_v3.6.md)。
 > 一回合 = 1 小时（1 格 = 12 km，可在想定里改），一次对局 16–18 回合（教学想定 8 回合）。
 > 6 回合 = 1 个作战日：天气与昼夜会贯穿整局。
 
@@ -1246,16 +1247,20 @@ x 74–127  东侧大陆 —— 红方纵深：城市带、山地防线、沿海
 
 想定包与回放都能发给别人，因此都带**版本号**与**完整性校验**。
 
-**想定包（`.bwscn`）v2 的清单**：
+**想定包（`.bwscn`）v3 的清单**：
 
 ```jsonc
 {
-  "format": 2,
+  "format": "bwscn",
+  "version": 3,
   "name": "海峡 2027",
   "author": "someone",
   "difficulty": "hard",
   "tags": ["现代", "海空"],
-  "game_version": "3.2.0",
+  "game_version": "3.6.0",
+  "created_by": "3.6.0",
+  "min_game_version": "3.6.0",
+  "replay_included": false,
   "maps": ["strait_2027.json"],
   "files": [
     {"name": "maps/strait_2027.json", "sha256": "6f1c…", "role": "map"}
@@ -1263,8 +1268,8 @@ x 74–127  东侧大陆 —— 红方纵深：城市带、山地防线、沿海
 }
 ```
 
-`files` 里逐个登记包内文件的 sha256，导入前逐个核对——
-**改坏一个字节都会被指出来**，而不是等你打到一半才发现地形不对。
+`files` 里逐个登记包内文件的 sha256（含可选 `replay.bwrep`，role=replay），
+导入前逐个核对——**改坏一个字节都会被指出来**，而不是等你打到一半才发现地形不对。
 
 **版本判定的三条结论**（`core.version.compat_note`）：
 
@@ -1274,16 +1279,18 @@ x 74–127  东侧大陆 —— 红方纵深：城市带、山地防线、沿海
 | 文件由**更新**版本制作 | 「该文件由更新的版本 vX.Y.Z 制作（当前 vA.B.C），内容可能无法完整读取」 |
 | 文件由**更早**版本制作 | 「…已按向后兼容方式读取」 |
 
-「更新」和「更旧」是两种完全不同的风险，不能都糊成一句「版本不符」——
-前者要你更新程序，后者只是提示，**读还是能读的**。
+**版本兼容（v3.6）**：
 
-**两条硬规矩**：
-
-1. **读旧文件必须成功**——v2 之前的包和回放（没有 `files`、没有
-   `scenario_data`）照样能导入、能播放，只是少了校验和内嵌想定；
-2. **读新文件必须报错**——格式版本高于程序支持的，明确拒绝：
-   「想定包格式版本 3 高于当前程序支持的 2，请更新游戏后再导入」。
-   悄悄按老格式硬解，只会得到难以排查的错乱数据。
+1. **旧存想定包可导入**——v1（无校验和）与 v2 包都能导入想定；v2 包内嵌的
+   旧回放（v3）不可播，导入时会提示，想定照常导入；
+2. **新文件必须报错**——格式版本高于程序支持的明确拒绝：
+   「想定包格式版本 4 高于当前程序支持的 3，请更新游戏后再导入」；
+3. **回放 v4 断代**——v3.6 起回放格式为 v4（格式标识 `bwreplay` + 回合分块 +
+   回合哈希 + 结果摘要）；v3 及更早回放**不可播放**，加载时给可读错误，
+   需要观看请用 v3.5.11，或 `python tools/replay_v3_dump.py 旧回放.bwrep`
+   只读导出文本时间线；
+4. **存档自动迁移**——v3.5.x 的 v6 存档读入时自动 `6→7`（分区结构），
+   v5 走 `5→6→7`；迁移后的存档不能再被 v3.5.x 读取。
 
 **导入是先校验后落盘**：整包读进内存 → 逐个核对 sha256 → 检查地图能否解析
 （有 `size`、有 `deployments`）→ 全部通过才写进用户目录。
@@ -1295,12 +1302,21 @@ x 74–127  东侧大陆 —— 红方纵深：城市带、山地防线、沿海
 #### 6.9 模组接口
 
 
-第三方 Python 模块可以往游戏里加**新武器、新兵种**，并订阅**规则钩子**。
+**SDK 2.0（v3.6）**：第三方 Python 模块可以往游戏里加**新武器、新兵种**，并订阅**规则钩子**。
+模组放在**用户数据目录的 `mods/`** 下（目录式模组带 `mod.json`，单文件 `.py`
+仍可加载但会提示补 manifest），安装目录的 `data/mods/` 里的模组也会自动加载。
 
-模组放在**用户数据目录的 `mods/`** 下（每个 `.py` 即一个模组），
-安装目录的 `data/mods/` 里的模组也会自动加载。
+**v3.6 SDK 2.0 契约（破坏性）**：
 
-一个模组只需导出 `register(api)`：
+- `mod.json` 必须是 `schema: 2` 且声明 `api`（如 `">=2.0.0,<3.0.0"`）；
+  1.x 模组拒绝加载并给出迁移提示，不再静默跑；
+- 钩子回调统一接收**一个事件对象** `handler(ev)`：
+  `ev.state` 是对局，其余字段按事件类型直接取（`ev.attacker` / `ev.target` /
+  `ev.weapon` / `ev.damage` / `ev.result` / `ev.unit` / `ev.tile` / `ev.side` /
+  `ev.x` / `ev.y` / `ev.by` / `ev.turn`）；
+- `api.add_weapon/add_unit/add_sensor/add_mount` 返回注册 id，重复 id 或字段
+  非法立刻抛 `ModError`（带字段路径）；
+- 新增生命周期钩子 `on_load(api)` / `on_unload(api)`。
 
 ```python
 def register(api):
@@ -1329,30 +1345,30 @@ def register(api):
     api.log("已注册机载激光吊舱")
 
 
-def boost_laser(state, attacker, target, weapon, damage):
+def boost_laser(ev):
     """返回新的伤害值；返回 None 表示不修改。"""
-    if weapon.id != "orbital_laser":
+    if ev.weapon is None or ev.weapon.id != "orbital_laser":
         return None
-    return float(damage) * 1.35
+    return float(ev.damage) * 1.35
+
+
+def on_load(api):
+    api.log("模组已加载")
 ```
 
-**可用钩子**：
+**可用钩子**（全部为 `handler(ev)`，字段见 `SDK.md` §5.4）：
 
-| 钩子 | 签名 | 用途 |
+| 钩子 | 事件对象字段 | 用途 |
 |---|---|---|
-| `before_fire` | `(state, attacker, target, weapon)` | 开火前改状态（装填、撤出等） |
-| `after_fire` | `(state, attacker, target, weapon, result)` | 开火后处理结果 |
-| `modify_damage` | `(state, attacker, target, weapon, damage)` | 修正伤害（返回新值或 `None`） |
-| `turn_start` | `(state, turn)` | 每回合开始时的全局调整 |
-| `unit_destroyed` | `(state, unit)` | 单位被摧毁时 |
+| `before_fire` | `attacker`, `target`, `weapon` | 开火前改状态（装填、撤出等） |
+| `after_fire` | `attacker`, `target`, `weapon`, `result` | 开火后处理结果 |
+| `modify_damage` | `attacker`, `target`, `weapon`, `damage` | 修正伤害（返回新值或 `None`） |
+| `turn_start` / `turn_end` | `turn` | 回合开始 / 结束时的全局调整 |
+| `unit_destroyed` | `unit`（另带 `cause`, `by`） | 单位被摧毁时 |
 
-**错误隔离**：单个模组抛异常只会记录一条错误，不影响游戏启动或其它模组——
-社区模组的质量参差不齐，不能让一个坏插件毁掉整局。
-
-**完整示例**见 `examples/mods/example_orbital.py`（复制到用户 `mods/` 目录即可试用）。
-
-> 这是 v3.0「官方模组 SDK」的**原型**：先把注册机制跑通，
-> v3.0 再把它固化成有版本号、有文档、有兼容承诺的稳定 API。
+**错误隔离**：单个模组抛异常只会记录一条错误，不影响游戏启动或其它模组。
+完整示例见 `examples/mods/example_laser/` 与 `examples/mods/example_orbital.py`
+（SDK 2.0 写法）；迁移步骤见 [`MIGRATION_v3.6.md`](MIGRATION_v3.6.md)。
 
 #### 6.10 规则钩子系统
 
@@ -2514,8 +2530,8 @@ tile=60 时需要一张 15360×15360 的表面（约 900MB）——不可行。�
 
 ### 旧存档迁移
 
-存档版本号当前为 6。读到更低版本的档时，程序**逐版升级**（`core/save.py`
-的 `MIGRATIONS` 链），升级过什么会写在状态栏和战报里，例如：
+存档版本号当前为 **7**（`{version, meta, state, log}` 分区结构；`meta` 供槽位列表直接展示，`log` 只留尾部 150 条，丢弃数记在 `state.log_dropped`）。读到更低版本的档时，程序**逐版升级**（`core/save.py`
+的 `MIGRATIONS` 链：`5→6→7`，v1–v4 按 v5 入口），升级过什么会写在状态栏和战报里，例如：
 
 ```
 读取存档：第 3 回合 · 草原雷霆 · 存档从 v5 升级：旧档没有随机流，
@@ -2525,7 +2541,7 @@ tile=60 时需要一张 15360×15360 的表面（约 900MB）——不可行。�
 三条约定：
 
 - **迁移只发生在内存里**，不会擅自改写磁盘上的旧档——你仍然可以拿它去开旧版本程序；
-- **链上缺一环就明确拒绝**（「缺少 v5→v6 的迁移」），不猜结构；
+- **链上缺一环就明确拒绝**（「缺少 v6→v7 的迁移」），不猜结构；
 - **版本高于当前程序也拒绝**，并提示升级程序。
 
 > 加新版本时：把 `SAVE_VERSION` 加一、在 `@_migration(N)` 下写一节迁移函数即可，
