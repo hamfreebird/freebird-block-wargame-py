@@ -176,6 +176,8 @@ def set_terrain(st: GameState, x: int, y: int, terrain: Terrain) -> Tile:
     t = st.map.at(x, y)
     t.terrain = terrain
     st.map_epoch += 1
+    # v3.6 WP-5：距离场另用 _move_epoch（地形/工事变化才失效）
+    st._move_epoch = getattr(st, "_move_epoch", 0) + 1
     return t
 
 

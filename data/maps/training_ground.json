@@ -175,8 +175,8 @@
    "owner": "NEUTRAL",
    "side": "NEUTRAL",
    "value": 3,
-   "x": 4,
-   "y": 7
+   "x": 5,
+   "y": 8
   }
  ],
  "rules": [
@@ -185,7 +185,7 @@
    "then": [
     {
      "type": "weather",
-     "value": "fog"
+     "weather": "fog"
     },
     {
      "text": "训练场起雾：光学与激光探测下降，红外相对占优（示例规则）",

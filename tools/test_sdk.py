@@ -99,23 +99,32 @@ def test_version_parsing() -> None:
 def test_manifest() -> None:
     print("--- manifest 解析 ---")
     m = parse_manifest({
-        "id": "my_mod", "name": "我的模组", "version": "1.2.0",
-        "author": "飞鸟", "description": "说明", "api": ">=1.0.0",
-        "requires": {"base": ">=1.0.0"}, "entry": "main.py",
+        "schema": 2, "id": "my_mod", "name": "我的模组", "version": "1.2.0",
+        "author": "飞鸟", "description": "说明", "api": ">=2.0.0,<3.0.0",
+        "requires": {"base": ">=2.0.0"}, "entry": "main.py",
         "custom_key": 42,
     })
     check(m.ok, "合法 manifest 解析成功")
     check(m.mod_id == "my_mod", "id 解析正确")
     check(m.version == "1.2.0", "version 解析正确")
-    check(m.requires.get("base") == ">=1.0.0", "requires 解析正确")
+    check(m.schema == 2, "schema 2 解析正确")
+    check(m.requires.get("base") == ">=2.0.0", "requires 解析正确")
     check(m.extra.get("custom_key") == 42, "未识别字段原样保留")
     check("我的模组" in m.summary(), "摘要含显示名")
 
     bad = parse_manifest({"name": "没有 id"})
     check(not bad.ok and "id" in bad.error, "缺 id 的 manifest 被拒绝")
 
-    bad2 = parse_manifest({"id": "x", "requires": ["不是字典"]})
+    bad2 = parse_manifest({"schema": 2, "id": "x", "api": ">=2.0.0",
+                           "requires": ["不是字典"]})
     check(not bad2.ok, "requires 类型错误被拒绝")
+
+    # 2.0：schema 1 / 缺 api 拒绝并给迁移指引
+    old = parse_manifest({"id": "old", "version": "1.0.0", "api": ">=1.0.0"})
+    check(not old.ok and "schema" in old.error and "迁移" in old.error,
+          f"schema 1 旧 manifest 被拒绝并给迁移指引（{old.error[:32]}…）")
+    no_api = parse_manifest({"schema": 2, "id": "noapi", "version": "2.0.0"})
+    check(not no_api.ok and "api" in no_api.error, "schema 2 缺 api 被拒绝")
 
 
 def test_api_version_gate() -> None:
@@ -124,10 +133,16 @@ def test_api_version_gate() -> None:
     try:
         # 兼容
         _write_pkg(root, "ok_mod",
-                   {"id": "ok_mod", "version": "1.0.0", "api": ">=1.0.0"})
+                   {"schema": 2, "id": "ok_mod", "version": "2.0.0",
+                    "api": ">=2.0.0,<3.0.0"})
         # 不兼容（要求未来的 API）
         _write_pkg(root, "future_mod",
-                   {"id": "future_mod", "version": "1.0.0", "api": ">=9.0.0"})
+                   {"schema": 2, "id": "future_mod", "version": "2.0.0",
+                    "api": ">=9.0.0"})
+        # 1.x 旧 API 模组：拒绝 + 迁移提示
+        _write_pkg(root, "legacy_api",
+                   {"schema": 2, "id": "legacy_api", "version": "1.0.0",
+                    "api": ">=1.0.0,<2.0.0"})
         reg = _mods.ModRegistry()
         reg.load_dirs([root])
         by_id = {m.mod_id: m for m in reg.mods}
@@ -138,6 +153,9 @@ def test_api_version_gate() -> None:
               "API 不兼容的模组被拒绝加载")
         check(fut is not None and "API" in fut.error,
               f"拒绝原因说明了 API 版本（{fut.error if fut else '?'}）")
+        leg = by_id.get("legacy_api")
+        check(leg is not None and not leg.ok and "迁移" in leg.error,
+              f"1.x 模组被拒绝并给出迁移提示（{leg.error if leg else '?'}）")
     finally:
         shutil.rmtree(root, ignore_errors=True)
 
@@ -147,16 +165,19 @@ def test_dependencies() -> None:
     root = tempfile.mkdtemp()
     try:
         _write_pkg(root, "base_mod",
-                   {"id": "base_mod", "version": "1.0.0"},
+                   {"schema": 2, "id": "base_mod", "version": "2.0.0",
+                    "api": ">=2.0.0,<3.0.0"},
                    main="def register(api):\n    pass\n")
         _write_pkg(root, "needs_base",
-                   {"id": "needs_base", "version": "1.0.0",
-                    "requires": {"base_mod": ">=1.0.0"}},
+                   {"schema": 2, "id": "needs_base", "version": "2.0.0",
+                    "api": ">=2.0.0,<3.0.0",
+                    "requires": {"base_mod": ">=2.0.0"}},
                    main="def register(api):\n    pass\n")
         # 依赖版本不满足
         _write_pkg(root, "needs_new",
-                   {"id": "needs_new", "version": "1.0.0",
-                    "requires": {"base_mod": ">=2.0.0"}},
+                   {"schema": 2, "id": "needs_new", "version": "2.0.0",
+                    "api": ">=2.0.0,<3.0.0",
+                    "requires": {"base_mod": ">=3.0.0"}},
                    main="def register(api):\n    pass\n")
 
         reg = _mods.ModRegistry()
@@ -174,8 +195,9 @@ def test_dependencies() -> None:
         root2 = tempfile.mkdtemp()
         try:
             _write_pkg(root2, "orphan",
-                       {"id": "orphan", "version": "1.0.0",
-                        "requires": {"nonexistent": ">=1.0.0"}},
+                       {"schema": 2, "id": "orphan", "version": "2.0.0",
+                        "api": ">=2.0.0,<3.0.0",
+                        "requires": {"nonexistent": ">=2.0.0"}},
                        main="def register(api):\n    pass\n")
             reg2 = _mods.ModRegistry()
             reg2.load_dirs([root2])
@@ -239,7 +261,8 @@ def test_content_injection() -> None:
             "                  'weapons': [{'ref': 'w1', 'ammo': 4}]})\n"
         )
         _write_pkg(root, "content_mod",
-                   {"id": "content_mod", "version": "1.0.0"}, main=main)
+                   {"schema": 2, "id": "content_mod", "version": "2.0.0",
+                    "api": ">=2.0.0,<3.0.0"}, main=main)
         reg = _mods.ModRegistry()
         reg.load_dirs([root])
         check(reg.mods[0].ok, f"内容模组加载成功（{reg.mods[0].error}）")
@@ -252,6 +275,75 @@ def test_content_injection() -> None:
         check("sd1" in armory.sensors, "模组传感器注入武器库")
         los = armory.meta.get("presets", {}).get("loadouts", [])
         check(any(str(x.get("id")) == "m1" for x in los), "模组挂载注入预设表")
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def test_register_contract() -> None:
+    print("--- 2.0 注册契约（返回 id / 重复报错 / 字段路径） ---")
+    api = _mods.ModAPI("contract")
+    rid = api.add_weapon({"id": "w_ok", "name": "W"})
+    check(rid == "w_ok", "add_weapon 返回注册 id")
+    check(api.add_unit({"id": "u_ok", "name": "U"}) == "u_ok", "add_unit 返回注册 id")
+    try:
+        api.add_weapon({"id": "w_ok", "name": "重复"})
+        check(False, "重复武器 id 应抛 ModError")
+    except _mods.ModError as exc:
+        check("add_weapon.id" in str(exc) and "重复" in str(exc),
+              f"重复 id 报错带字段路径（{exc}）")
+    try:
+        api.add_unit({"name": "无 id"})
+        check(False, "缺少 id 应抛 ModError")
+    except _mods.ModError as exc:
+        check("add_unit.id" in str(exc), f"缺 id 报错带字段路径（{exc}）")
+    try:
+        api.add_sensor("not-a-dict")
+        check(False, "非字典应抛 ModError")
+    except _mods.ModError as exc:
+        check("add_sensor" in str(exc), "非字典报错带方法名")
+
+
+def test_hook_event_object() -> None:
+    print("--- 2.0 事件对象钩子与生命周期 ---")
+    root = tempfile.mkdtemp()
+    try:
+        main = (
+            "CALLED = []\n"
+            "def register(api):\n"
+            "    api.on('turn_start', _on_turn)\n"
+            "def _on_turn(ev):\n"
+            "    CALLED.append((ev.name, ev.turn, ev.state is not None))\n"
+            "def on_load(api):\n"
+            "    CALLED.append('load')\n"
+            "def on_unload(api):\n"
+            "    CALLED.append('unload')\n"
+        )
+        _write_pkg(root, "ev_mod",
+                   {"schema": 2, "id": "ev_mod", "version": "2.0.0",
+                    "api": ">=2.0.0,<3.0.0"}, main=main)
+        reg = _mods.ModRegistry()
+        reg.load_dirs([root])
+        entry = reg.mods[0]
+        check(entry.ok, f"事件对象模组加载成功（{entry.error}）")
+        check("load" in entry.module.CALLED, "on_load(api) 生命周期被调用")
+        ev = _mods.make_event("turn_start", object(), turn=4)
+        reg.fire("turn_start", ev)
+        check(("turn_start", 4, True) in entry.module.CALLED,
+              f"钩子收到单个事件对象 ev（{entry.module.CALLED}）")
+        reg.unload_all()
+        check("unload" in entry.module.CALLED, "on_unload(api) 生命周期被调用")
+
+        # 旧位置参数签名在订阅时就拒绝
+        old_root = tempfile.mkdtemp()
+        _write_pkg(old_root, "old_sig",
+                   {"schema": 2, "id": "old_sig", "version": "2.0.0",
+                    "api": ">=2.0.0,<3.0.0"},
+                   main=("def register(api):\n"
+                         "    api.on('turn_start', lambda state, turn: None)\n"))
+        reg2 = _mods.ModRegistry(); reg2.load_dirs([old_root])
+        check(not reg2.mods[0].ok and "handler(ev)" in reg2.mods[0].error,
+              f"旧位置参数钩子在加载时被拒绝（{reg2.mods[0].error[:40]}）")
+        shutil.rmtree(old_root, ignore_errors=True)
     finally:
         shutil.rmtree(root, ignore_errors=True)
 
@@ -269,7 +361,8 @@ def test_localization() -> None:
             "    api.add_localization('zh', {'menu.start': '劫持开始按钮'})\n"
         )
         _write_pkg(root, "test_sdk_mod",
-                   {"id": "test_sdk_mod", "version": "1.0.0"}, main=main)
+                   {"schema": 2, "id": "test_sdk_mod", "version": "2.0.0",
+                    "api": ">=2.0.0,<3.0.0"}, main=main)
         reg = _mods.ModRegistry()
         reg.load_dirs([root])
         check(reg.mods[0].ok, "本地化模组加载成功")
@@ -305,7 +398,7 @@ def test_example_mod() -> None:
     check(entry.ok, f"示例模组加载成功（{entry.error}）")
     check(entry.manifest is not None and entry.manifest.ok,
           "示例模组的 manifest 合法")
-    check(entry.version == "1.0.0", "示例模组版本号正确")
+    check(entry.version == "2.0.0", "示例模组版本号正确（2.0）")
     check(entry.weapons >= 1 and entry.units >= 1 and entry.hooks >= 1,
           f"示例模组注册了内容（武器 {entry.weapons} · 兵种 {entry.units} · "
           f"钩子 {entry.hooks}）")
@@ -338,6 +431,8 @@ def main() -> int:
     test_backward_compat()
     test_public_api()
     test_content_injection()
+    test_register_contract()
+    test_hook_event_object()
     test_localization()
     test_example_mod()
     test_error_isolation()

@@ -69,6 +69,9 @@ class FireResult:
 # 游戏状态
 # --------------------------------------------------------------------------- #
 class GameState:
+    #: 影响机动代价的地图世代（工事变化）；测试会用 __new__ 构造状态，
+    #: 因此提供类级默认值，避免缺属性。
+    _move_epoch: int = 0
     def __init__(self, scenario, player_side: Side = Side.BLUE,
                  seed: int | None = None):
         self.scenario = scenario
@@ -132,6 +135,9 @@ class GameState:
         # 渲染层据此判断自己的地块索引是否过期——这样 UI 不必每帧全图扫描，
         # 而大地图（256×256 = 65536 格）的渲染开销与地图大小基本脱钩。
         self.map_epoch = 0
+        # v3.6 WP-5：只随「影响机动代价」的变化（工事等级/归属）递增；
+        # 烟幕、设施、工事进度等不改变通行代价，不应让距离场整表失效。
+        self._move_epoch = 0
         self.detection: dict[Side, dict[int, Detection]] = {Side.BLUE: {}, Side.RED: {}}
         # 探测增量缓存：{(阵营, 观测者 uid, 目标 uid): 探测等级}。
         # 玩家每一步操作都会触发一次探测刷新，全量重算在大型想定里
@@ -198,13 +204,17 @@ class GameState:
         # K6（第九轮）：宽松模式——坏规则记进 rule_errors 并跳过，
         # 其余规则照常生效。此前一条写错就清空全部规则。
         self.rule_errors: list[str] = []
+        self.rule_warnings: list[str] = []
         try:
-            self.rules = parse_rules(scenario.raw.get("rules"), self.rule_errors)
+            self.rules = parse_rules(scenario.raw.get("rules"), self.rule_errors,
+                                     self.rule_warnings)
         except Exception as exc:
             self.rules = []
             self.rule_errors.append(str(exc))
         for _err in self.rule_errors:
             self.log_message(None, f"想定规则已跳过：{_err}", "system")
+        for _warn in self.rule_warnings:
+            self.log_message(None, f"想定规则提示：{_warn}", "system")
 
         self._init_gps()
         self.env_track = EnvironmentTrack.from_scenario(scenario)
@@ -566,10 +576,13 @@ class GameState:
             t.fort_build = 0
             t.fort_rubble = False    # 人工拆除，不是打塌的，不算废墟
             self.map_epoch += 1
+            self._move_epoch += 1
             self.log_message(unit.side, f"{unit.name} 清除了 ({t.x},{t.y}) 的敌方工事", "combat")
         if t.facility is not Facility.NONE and t.owner is not unit.side:
             old = t.owner
             t.owner = unit.side
+            # WP-5：设施易手会改变机场/港口归属，寻路缓存需判废
+            self.map_epoch += 1
             self.add_fx("ping", (t.x, t.y), None, ttl=1.2, color=(140, 255, 190))
             # 逐帧动画：夺取设施的绿色脉冲
             self.anim.add("ping", (t.x, t.y), None, ttl=1.0, color=(140, 255, 190))
@@ -920,6 +933,7 @@ class GameState:
                     tgt_tile.fort_rubble = before > 0
                 if tgt_tile.fort < before:
                     self.map_epoch += 1
+                    self._move_epoch += 1
                     self.log_message(attacker.side,
                                      f"（{target.x},{target.y}）敌方工事被削弱至 Lv{tgt_tile.fort}",
                                      "combat")
@@ -1036,6 +1050,8 @@ class GameState:
                 tile.fort_build = 0
                 tile.fort_rubble = before > 0
             self.map_epoch += 1
+            if tile.fort < before:
+                self._move_epoch += 1
         self.add_fx("explosion", (tile.x, tile.y), None, ttl=0.9, color=(255, 160, 80),
                     text=f"-{total:.0f}")
         status = ""
@@ -1639,6 +1655,8 @@ class GameState:
             tile.fort += 1
             tile.fort_rubble = False
             gained += 1
+        if gained:
+            self._move_epoch += 1
         return gained
 
     def build_fort(self, unit: Unit) -> bool:
@@ -1667,6 +1685,7 @@ class GameState:
             tile.fort_build = 0
             tile.fort_rubble = False
             tile.fort_owner = unit.side
+            self._move_epoch += 1
         work = max(1, unit.template.fort_power)
         before = tile.fort
         self._fort_add_work(tile, work)
@@ -1715,6 +1734,7 @@ class GameState:
                     if t.fort == 0:
                         t.fort_build = 0
                     changed = True
+                    self._move_epoch += 1
         if changed:
             self.map_epoch += 1
 
@@ -1746,7 +1766,6 @@ class GameState:
         self.units = [u for u in self.units if not (u.is_decoy and u.destroyed)]
 
     # 轨道参数：周期（回合）与重访半径（格）
-    SAT_PERIOD = 8
     SAT_FOOTPRINT = 14.0     # SAR 合成孔径雷达幅宽（格）
     SAT_TRACK_R = 7.0        # 星下点近旁可达跟踪级的半径
 

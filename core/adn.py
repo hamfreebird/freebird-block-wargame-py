@@ -149,21 +149,6 @@ class AirDefenseNetwork:
         net.nodes.sort(key=lambda n: (-n.pk, n.channels))
         return net
 
-    # -- 分配 -------------------------------------------------------------
-    def assign(self, state: "GameState") -> tuple[ADNNode | None, float]:
-        """为来袭弹药分配最合适的节点。
-
-        返回 (节点, 调整后的拦截概率)。没有可用节点时返回 (None, 0)。
-        """
-        for n in self.nodes:
-            if n.ciws:
-                if n.ammo > 0:
-                    return n, n.pk
-                continue
-            if n.channels > 0 and n.ammo > 0:
-                return n, n.pk
-        return None, 0.0
-
     @property
     def total_channels(self) -> int:
         return sum(n.channels for n in self.nodes if not n.ciws)

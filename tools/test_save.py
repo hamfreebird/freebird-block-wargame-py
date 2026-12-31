@@ -64,12 +64,25 @@ def _first_scenario():
 def _base_payload(scenario_path: str) -> dict:
     return {
         "version": SAVE_VERSION,
-        "scenario": scenario_path,
-        "armory": ARMORY,
-        "player_side": "BLUE",
-        "units": [],
-        "tiles": [],
+        "meta": {"player_side": "BLUE", "turn": 1},
+        "state": {
+            "scenario": scenario_path,
+            "armory": ARMORY,
+            "player_side": "BLUE",
+            "units": [],
+            "tiles": [],
+        },
+        "log": [],
     }
+
+
+def _flatten_v6(raw: dict) -> dict:
+    """把 v7 存档拆回 v6 平铺结构（用于迁移链测试）。"""
+    flat = dict(raw["state"])
+    flat["version"] = 6
+    flat["log"] = raw.get("log", [])
+    flat.pop("log_dropped", None)
+    return flat
 
 
 def _write(tmpdir: str, name: str, payload) -> str:
@@ -116,17 +129,21 @@ def main() -> int:
     with open(save_path, "r", encoding="utf-8") as f:
         raw = json.load(f)
 
-    check("rng" in raw, "存档包含 rng 随机流字段")
+    check("state" in raw and "meta" in raw and "log" in raw,
+          "v7 存档为分区结构（meta / state / log）")
+    check("rng" in raw["state"], "存档 state 包含 rng 随机流字段")
     check(raw.get("version") == SAVE_VERSION,
           f"存档版本为 SAVE_VERSION（{SAVE_VERSION}）")
-    check(isinstance(raw.get("rng"), dict) and "internal" in raw["rng"],
+    check(isinstance(raw["state"].get("rng"), dict) and "internal" in raw["state"]["rng"],
           "rng 字段含完整的 random 内部状态（不只是种子）")
+    check(raw.get("meta", {}).get("scenario_name"),
+          "meta 带想定名（槽位列表无需载入整档）")
 
     # v3.4.3：期望流必须从存档 dict **独立构造**，不能用 st.rng.clone()——
     # 变异 clone 为 return self 时旧测试照样通过（期望与实测同源，自证）。
     from core.rng import GameRng
     ref = GameRng(0)
-    ref.setstate(raw["rng"])
+    ref.setstate(raw["state"]["rng"])
     expect = [ref.random() for _ in range(5)]
 
     st2 = load_game(save_path, ARMORY)
@@ -141,7 +158,7 @@ def main() -> int:
 
     # ------------------------------------------------------------------ #
     print("[2] 版本迁移链：旧档自动升级")
-    old = dict(raw)
+    old = _flatten_v6(raw)
     old.pop("rng", None)
     old["version"] = 5
     old_path = _write(tmpdir, "legacy_v5", old)
@@ -151,10 +168,12 @@ def main() -> int:
         check(isinstance(st_old.seed, int) and st_old.seed > 0,
               "旧档读入后仍有可用的种子")
         check(st_old.rng.calls == 0, "旧档的随机流从零开始（无状态可恢复）")
-        check(len(st_old.load_notes) == 1,
-              f"记录了迁移说明（{len(st_old.load_notes)} 条）")
+        check(len(st_old.load_notes) == 2,
+              f"记录了迁移说明（5→6→7，共 {len(st_old.load_notes)} 条）")
         check(any("v5" in n and "随机流" in n for n in st_old.load_notes),
               "说明里点明「v5 旧档缺随机流」")
+        check(any("v6" in n for n in st_old.load_notes),
+              "说明里点明「v6→v7 分区迁移」")
         check(any("升级" in e.text for e in st_old.log),
               "升级说明写进了战报，不只是弹一次提示")
     except Exception as exc:          # noqa: BLE001
@@ -212,9 +231,13 @@ def main() -> int:
     base = _base_payload(scenario_path)
 
     def variant(name: str, patch: dict | None = None) -> str:
-        payload = dict(base)
+        payload = json.loads(json.dumps(base))
         if patch:
-            payload.update(patch)
+            for k, v in patch.items():
+                if k in ("version", "meta", "state", "log"):
+                    payload[k] = v
+                else:
+                    payload["state"][k] = v
         return _write(tmpdir, name, payload)
 
     _expect_save_error(variant("bad_side", {"player_side": "PURPLE"}), "非法阵营")
@@ -243,6 +266,44 @@ def main() -> int:
     _expect_save_error(_write(tmpdir, "top_array", "[1,2,3]"), "顶层是数组")
     _expect_save_error(_write(tmpdir, "broken_json", "{broken"), "不是合法 JSON")
     _expect_save_error(os.path.join(tmpdir, "no_such.json"), "文件不存在")
+
+    _expect_save_error(_write(tmpdir, "missing_state", {"version": 7, "meta": {}, "log": []}),
+                        "v7 缺少 state 分区")
+    _expect_save_error(variant("state_missing_scenario", {"state": {"units": [], "tiles": []}}),
+                        "state 缺少 scenario 字段")
+
+    # WP-1 验收 3：存档 → 读档 → 再存档 → 再读档，state/log 幂等
+    p_a = os.path.join(tmpdir, "idem_a.json")
+    p_b = os.path.join(tmpdir, "idem_b.json")
+    p_c = os.path.join(tmpdir, "idem_c.json")
+    base_st = GameState(scenario, Side.BLUE, seed=99)
+    base_st.scenario_path = scenario_path
+    base_st.armory_path = ARMORY
+    save_game(base_st, p_a)
+    save_game(load_game(p_a, ARMORY), p_b)
+    save_game(load_game(p_b, ARMORY), p_c)
+    da = json.load(open(p_a, encoding="utf-8"))
+    db = json.load(open(p_b, encoding="utf-8"))
+    dc = json.load(open(p_c, encoding="utf-8"))
+    check(da["state"] == db["state"] == dc["state"],
+          "两次往返后 state 字节级一致（幂等）")
+    check(da["log"] == db["log"] == dc["log"], "两次往返后 log 一致")
+
+    v5_path = os.path.join(ROOT, "tools", "fixtures", "save_v5.json")
+    if os.path.isfile(v5_path):
+        st_v5 = load_game(v5_path, ARMORY)
+        check(any("v5" in n for n in st_v5.load_notes)
+              and any("v6" in n for n in st_v5.load_notes),
+              "v5 fixture 经 5→6→7 链可读")
+        check(st_v5.rng.calls == 0, "v5 fixture 随机流从零起流")
+
+    # v6 样本迁移：rng 逐位一致
+    v6_path = os.path.join(ROOT, "tools", "fixtures", "save_v6.json")
+    if os.path.isfile(v6_path):
+        raw_v6 = json.load(open(v6_path, encoding="utf-8"))
+        st_v6 = load_game(v6_path, ARMORY)
+        check(st_v6.rng.getstate() == raw_v6["rng"], "v6 fixture 迁移后 rng 逐位一致")
+        check(any("v6" in n for n in st_v6.load_notes), "v6 fixture 带迁移说明")
 
     # ------------------------------------------------------------------ #
     print("[5] 无法存档时给出 SaveError")
@@ -280,8 +341,8 @@ def main() -> int:
 
     # 规则 fired：官方想定无规则，这里直接验证字段与还原逻辑
     raw2 = game_to_dict(st2)
-    check("rules_fired" in raw2, "存档包含规则触发状态（F4）")
-    check(all("i" in e for e in raw2.get("events", [])),
+    check("rules_fired" in raw2["state"], "存档包含规则触发状态（F4）")
+    check(all("i" in e for e in raw2["state"].get("events", [])),
           "事件按索引存档（F11，同回合多事件不串台）")
 
     print()

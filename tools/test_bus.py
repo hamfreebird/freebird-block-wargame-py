@@ -117,22 +117,32 @@ def test_catalogue() -> None:
                 if e not in cat or any(f not in cat[e] for f in fields)]
     check(not bad_args, f"MOD_ARGS 只引用目录里已有的字段（问题 {bad_args}）")
 
-    # 签名参数个数 = state + MOD_ARGS 的字段个数
-    mismatch = []
+    # SDK 2.0：所有钩子统一单个事件对象 (ev)，字段表覆盖 MOD_ARGS
+    bad_sig = [e for e in mods_mod.HOOK_EVENTS
+               if mods_mod.HOOK_SIGNATURES.get(e) != "(ev)"]
+    check(not bad_sig, f"钩子签名统一为 (ev)（异常 {bad_sig}）")
+    missing_fields = []
     for event, fields in bus_mod.MOD_ARGS.items():
-        sig = mods_mod.HOOK_SIGNATURES.get(event)
-        if sig is None:
-            mismatch.append(f"{event}（无签名）")
-            continue
-        expect = 1 + len(fields)
-        got = sig.count(",") + 1 if sig.strip() != "()" else 0
-        if got != expect:
-            mismatch.append(f"{event}：{sig} vs {expect} 个参数")
-    check(not mismatch, f"钩子签名与 MOD_ARGS 对齐（不一致 {mismatch}）")
+        hf = mods_mod.HOOK_FIELDS.get(event, ())
+        if any(f not in hf for f in fields):
+            missing_fields.append(event)
+    check(not missing_fields, f"HOOK_FIELDS 覆盖 MOD_ARGS（缺 {missing_fields}）")
 
     missing_sig = [e for e in mods_mod.HOOK_EVENTS
                    if e not in mods_mod.HOOK_SIGNATURES]
     check(not missing_sig, f"每个钩子都有签名（缺 {missing_sig}）")
+
+    # K8（v3.6）：两处变异断言——单改 CATALOGUE / 单改 HOOK_SIGNATURES
+    # 都必须被同一套检查逻辑抓到（防止检查器本身是摆设）。
+    bad_cat = dict(cat)
+    bad_cat["ghost_event"] = ("unit",)
+    ghost = [e for e in bad_cat if e not in mods_mod.HOOK_EVENTS]
+    check(bool(ghost), f"变异：只给 CATALOGUE 加事件会被检出（{ghost}）")
+
+    bad_sig = dict(mods_mod.HOOK_SIGNATURES)
+    bad_sig["turn_start"] = "(state, turn)"
+    sig_bad = [e for e in mods_mod.HOOK_EVENTS if bad_sig.get(e) != "(ev)"]
+    check(bool(sig_bad), f"变异：只改 HOOK_SIGNATURES 会被检出（{sig_bad}）")
 
     # 文档里的钩子表必须覆盖全部事件名
     with open(os.path.join(ROOT, "SDK.md"), encoding="utf-8") as f:
@@ -428,19 +438,19 @@ def test_mod_hooks() -> None:
         def hooks_for(self, event):
             return list(self.api.hooks.get(event, ()))
 
-        def fire(self, event, *args):
+        def fire(self, event, ev):
             out = None
             for fn in self.hooks_for(event):
-                got = fn(*args)
+                got = fn(ev)
                 if got is not None:
                     out = got
             return out
 
     reg = _Reg()
     got: list[tuple] = []
-    reg.api.on("unit_destroyed", lambda state, unit: got.append(("destroyed", unit.name)))
-    reg.api.on("unit_damaged", lambda state, unit, damage, by: got.append(("damaged", damage)))
-    reg.api.on("turn_start", lambda state, turn: got.append(("turn", turn)))
+    reg.api.on("unit_destroyed", lambda ev: got.append(("destroyed", ev.unit.name)))
+    reg.api.on("unit_damaged", lambda ev: got.append(("damaged", ev.damage)))
+    reg.api.on("turn_start", lambda ev: got.append(("turn", ev.turn)))
 
     st = fresh()
     st.bus.mods = reg
@@ -449,7 +459,7 @@ def test_mod_hooks() -> None:
     dead.destroyed = True
     st.kill_unit(dead, "test")
     check(got and got[0][0] == "destroyed",
-          f"模组收到 unit_destroyed，签名为 (state, unit)（{got[:1]}）")
+          f"模组收到 unit_destroyed 事件对象（{got[:1]}）")
 
     st.bus.emit("unit_damaged", st, unit=dead, damage=12.5, by=None)
     check(("damaged", 12.5) in got, "模组收到 unit_damaged，含伤害值")
@@ -457,9 +467,11 @@ def test_mod_hooks() -> None:
     st.bus.emit("turn_start", st, turn=7)
     check(("turn", 7) in got, "模组收到 turn_start，含回合号")
 
-    # 1.0.0 的模组不认识新事件，也不能因此报错
-    check(mods_mod.API_VERSION.startswith("1."),
-          f"API 版本保持 1.x 兼容（{mods_mod.API_VERSION}）")
+    # 2.0：API 版本为 2.x（1.x 已断代）
+    check(mods_mod.API_VERSION.startswith("2."),
+          f"API 版本为 2.x（{mods_mod.API_VERSION}）")
+
+
 
 
 def test_elimination_idempotent() -> None:

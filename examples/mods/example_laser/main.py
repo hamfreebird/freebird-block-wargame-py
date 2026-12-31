@@ -89,19 +89,19 @@ def register(api):
     # -- 6. 图标：为兵种指定图标（相对模组目录）----------------------
     api.add_icon("laser_fighter", "icons/laser_fighter.png")
 
-    # -- 7. 规则钩子：激光打无装甲目标伤害更高 ------------------------
-    def laser_bonus(state, attacker, target, weapon, damage):
+    # -- 7. 规则钩子（SDK 2.0：回调接收事件对象 ev）-------------------
+    def laser_bonus(ev):
         """激光对轻型目标加成，对装甲目标反而减益。"""
-        # K3：判据是"激光制导"而不是 kind（kind 已改为 gun）；
-        # unit_class 是枚举，.name 是大写（INFANTRY），原比较永不成立。
+        weapon = ev.weapon
+        target = ev.target
         if weapon is None or getattr(getattr(weapon, "guidance", ""), "name", "") != "LASER":
             return None
         cls = getattr(getattr(target, "template", None), "unit_class", None)
         name = getattr(cls, "name", "").lower()
         if name in ("infantry", "light_armor"):
-            return damage * 1.4
+            return ev.damage * 1.4
         if name in ("main_battle_tank", "fortress"):
-            return damage * 0.6
+            return ev.damage * 0.6
         return None
 
     api.on("modify_damage", laser_bonus)
@@ -111,3 +111,13 @@ def register(api):
     api.set_metadata("tags", ["laser", "concept"])
 
     api.log("示例模组已加载：机载激光吊舱 + 概念激光攻击机")
+
+
+def on_load(api) -> None:
+    """SDK 2.0 生命周期：register 之后调用。"""
+    api.log("example_laser: on_load")
+
+
+def on_unload(api) -> None:
+    """SDK 2.0 生命周期：卸载时调用。"""
+    api.log("example_laser: on_unload")

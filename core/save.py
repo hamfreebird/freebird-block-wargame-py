@@ -16,16 +16,18 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from typing import Any, Callable
 
 from .engine import GameState, LogEntry
 from .enums import Altitude, Detection, Facility, Side
 from .loader import LoadError, load_scenario
 from .model import FireMission, Missile, Order, Unit, ensure_uid_above
+from .version import GAME_VERSION
 
-# v6：新增 "rng" 随机流状态。旧版程序读 v6 存档会被版本检查拦下——那是对的，
-# 它无法忠实还原读档后的随机序列，不如明确拒绝。
-SAVE_VERSION = 6
+# v7（v3.6）：存档改为分区结构 {version, meta, state, log}。
+# meta 供槽位列表直接展示（不必载入整档），state 保存对局状态，log 只留尾部。
+SAVE_VERSION = 7
 
 
 class SaveError(Exception):
@@ -73,6 +75,35 @@ def _migrate_5_to_6(data: dict[str, Any]) -> str:
     """
     data["rng"] = None
     return "存档从 v5 升级：旧档没有随机流，读档后从种子重新起流（此前的判定序列无法重现）"
+
+
+@_migration(6)
+def _migrate_6_to_7(data: dict[str, Any]) -> str:
+    """v6 → v7：平铺字段搬进 `state`，新增 `meta` 与日志裁剪计数。
+
+    v6 的顶层字段（scenario / armory / rng / units / tiles / ...）整体移入
+    ``state``，日志移入顶层 ``log``（保留尾部 150 条），并补 ``meta``。
+    迁移只在内存里改写，不动磁盘上的旧档。
+    """
+    old_log = data.get("log")
+    log = list(old_log) if isinstance(old_log, list) else []
+    dropped = max(0, len(log) - 150)
+    state = {k: v for k, v in data.items() if k not in ("version", "meta", "state", "log")}
+    state["log_dropped"] = int(state.get("log_dropped", 0) or 0) + dropped
+    side = state.get("player_side", "BLUE")
+    state["player_side"] = side
+    scenario = str(state.get("scenario", "") or "")
+    meta = {
+        "game_version": str(data.get("game_version", "") or ""),
+        "saved_at": str(data.get("saved_at", "") or ""),
+        "scenario_name": os.path.splitext(os.path.basename(scenario))[0],
+        "player_side": side,
+        "turn": int(state.get("turn", 1) or 1),
+        "turn_limit": int(state.get("turn_limit", 20) or 20),
+    }
+    data.clear()
+    data.update({"version": 7, "meta": meta, "state": state, "log": log[-150:]})
+    return "存档从 v6 升级：字段分区为 state / meta，日志保留尾部 150 条"
 
 
 def migrate_save(data: dict[str, Any]) -> list[str]:
@@ -205,48 +236,71 @@ def _missile_dict(m: Missile) -> dict[str, Any]:
     }
 
 
-def game_to_dict(state: GameState) -> dict[str, Any]:
+def _meta_from_state(state: GameState) -> dict[str, Any]:
+    scenario = str(getattr(state, "scenario_path", "") or "")
     return {
-        "version": SAVE_VERSION,
-        "scenario": state.scenario_path,
-        "armory": state.armory_path,
+        "game_version": GAME_VERSION,
+        "saved_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "scenario_name": getattr(getattr(state, "map", None), "name", "") or os.path.splitext(os.path.basename(scenario))[0],
         "player_side": state.player_side.value,
         "turn": state.turn_count,
         "turn_limit": state.turn_limit,
-        "phase": state.phase,
-        "over": state.over,
-        "winner": state.winner.value if state.winner else None,
-        "win_reason": state.win_reason,
-        "salvo": state.salvo_setting,
-        # 随机流：种子 + 已消耗次数 + random 内部状态（见 core/rng.py）
-        "rng": state.rng.getstate(),
-        "vp": {s.value: v for s, v in state.vp.items()},
-        "gps": {s.value: round(v, 3) for s, v in state.gps.items()},
-        "casualties": {s.value: v for s, v in state.casualties.items()},
-        "stats": {s.value: dict(v) for s, v in state.stats.items()},
-        "vp_history": [list(t) for t in state.vp_history],
-        "units": [_unit_dict(u) for u in state.units],
-        "tiles": [_tile_dict(t) for t in state.map.iter_tiles()
-                  if t.owner is not Side.NEUTRAL or t.smoke or t.facility is not Facility.NONE
-                  or t.facility_hp < t.facility_max_hp or t.objective or t.fort > 0
-                  or t.fort_owner is not Side.NEUTRAL or t.fort_build > 0 or t.fort_rubble],
-        "missiles": [_missile_dict(m) for m in state.missiles],
-        # 事件按**索引**而不是 turn 存 fired：同回合多条事件（模组/编辑器可构造）
-        # 用 turn 作键会互相覆盖，一条触发后另一条被误标为已触发。
-        "events": [{"i": i, "turn": e.turn, "type": e.type, "fired": e.fired}
-                   for i, e in enumerate(getattr(state, "events", []))],
-        # 卫星情报：不存会让读档当回合的探测从「跟踪」直接塌到「未发现」，
-        # 玩家读档后对刚刚还在跟踪的目标无法开火（v3.5.5 F3）。
-        "sat": {
-            "recon": {sd.value: sorted(state.sat_recon.get(sd, ()))
-                      for sd in (Side.BLUE, Side.RED)},
-            "track": {str(uid): lvl.value for uid, lvl in state.sat_track.items()},
+    }
+
+
+def game_to_dict(state: GameState) -> dict[str, Any]:
+    """序列化为 v7 存档：``{version, meta, state, log}``。
+
+    顶层只保留三个分区：``meta`` 给槽位列表直接读，``state`` 是全部对局状态，
+    ``log`` 只保留尾部 150 条（丢弃数量记在 ``state.log_dropped``）。
+    """
+    tail = state.log[-150:]
+    dropped = max(0, len(state.log) - len(tail)) + int(getattr(state, "log_dropped", 0) or 0)
+    return {
+        "version": SAVE_VERSION,
+        "meta": _meta_from_state(state),
+        "state": {
+            "scenario": state.scenario_path,
+            "armory": state.armory_path,
+            "player_side": state.player_side.value,
+            "turn": state.turn_count,
+            "turn_limit": state.turn_limit,
+            "phase": state.phase,
+            "over": state.over,
+            "winner": state.winner.value if state.winner else None,
+            "win_reason": state.win_reason,
+            "salvo": state.salvo_setting,
+            # 随机流：种子 + 已消耗次数 + random 内部状态（见 core/rng.py）
+            "rng": state.rng.getstate(),
+            "vp": {s.value: v for s, v in state.vp.items()},
+            "gps": {s.value: round(v, 3) for s, v in state.gps.items()},
+            "casualties": {s.value: v for s, v in state.casualties.items()},
+            "stats": {s.value: dict(v) for s, v in state.stats.items()},
+            "vp_history": [list(t) for t in state.vp_history],
+            "units": [_unit_dict(u) for u in state.units],
+            "tiles": [_tile_dict(t) for t in state.map.iter_tiles()
+                      if t.owner is not Side.NEUTRAL or t.smoke or t.facility is not Facility.NONE
+                      or t.facility_hp < t.facility_max_hp or t.objective or t.fort > 0
+                      or t.fort_owner is not Side.NEUTRAL or t.fort_build > 0 or t.fort_rubble],
+            "missiles": [_missile_dict(m) for m in state.missiles],
+            # 事件按**索引**而不是 turn 存 fired：同回合多条事件（模组/编辑器可构造）
+            # 用 turn 作键会互相覆盖，一条触发后另一条被误标为已触发。
+            "events": [{"i": i, "turn": e.turn, "type": e.type, "fired": e.fired}
+                       for i, e in enumerate(getattr(state, "events", []))],
+            # 卫星情报：不存会让读档当回合的探测从「跟踪」直接塌到「未发现」，
+            # 玩家读档后对刚刚还在跟踪的目标无法开火（v3.5.5 F3）。
+            "sat": {
+                "recon": {sd.value: sorted(state.sat_recon.get(sd, ()))
+                          for sd in (Side.BLUE, Side.RED)},
+                "track": {str(uid): lvl.value for uid, lvl in state.sat_track.items()},
+            },
+            # 规则钩子的 fired：`once` 规则若不记录，读档后会重新执行增援/伤害效果（F4）
+            "rules_fired": [bool(getattr(r, "fired", False))
+                            for r in getattr(state, "rules", [])],
+            "log_dropped": dropped,
         },
-        # 规则钩子的 fired：`once` 规则若不记录，读档后会重新执行增援/伤害效果（F4）
-        "rules_fired": [bool(getattr(r, "fired", False))
-                        for r in getattr(state, "rules", [])],
         "log": [{"turn": e.turn, "side": e.side.value if e.side else None,
-                 "text": e.text, "kind": e.kind} for e in state.log[-150:]],
+                 "text": e.text, "kind": e.kind} for e in tail],
     }
 
 
@@ -313,10 +367,17 @@ def _restore_game(data: dict[str, Any], default_armory: str) -> GameState:
     # 版本迁移先跑：后面的恢复逻辑只面对当前版本的结构，
     # 不必再为每一版历史差异写「缺失取默认」的分支。
     notes = migrate_save(data)
+    if not isinstance(data.get("state"), dict):
+        raise SaveError("存档格式错误：缺少 state 分区（当前格式 v7）")
+    state_data = data["state"]
 
-    scenario_path = data.get("scenario", "")
-    armory_path = data.get("armory") or default_armory
-    if not scenario_path or not os.path.isfile(scenario_path):
+    scenario_path = state_data.get("scenario", "")
+    armory_path = state_data.get("armory") or default_armory
+    if not scenario_path:
+        raise SaveError("存档内容损坏：state 缺少 scenario 字段")
+    if not isinstance(state_data.get("units", []), list):
+        raise SaveError("存档内容损坏：state.units 应为数组")
+    if not os.path.isfile(scenario_path):
         raise SaveError(f"存档引用的想定文件已不存在：{scenario_path}")
 
     try:
@@ -324,7 +385,7 @@ def _restore_game(data: dict[str, Any], default_armory: str) -> GameState:
     except LoadError as exc:
         raise SaveError(f"重建想定失败：{exc}") from None
 
-    side = Side(data.get("player_side", "BLUE"))
+    side = Side(state_data.get("player_side", "BLUE"))
     # 先用存档里的种子建流（v6 起有）；没有就取新种子——下一步 setstate
     # 会用完整状态覆盖它，这里只是避免中间步骤跑在一条无关的流上。
     state = GameState(scenario, side, seed=_seed_from_save(data))
@@ -334,7 +395,7 @@ def _restore_game(data: dict[str, Any], default_armory: str) -> GameState:
     state.load_notes = list(notes)
 
     # 随机流状态：接着存档那一刻的序列继续走，否则「同种子可重演」在读档处断裂
-    rng_state = data.get("rng")
+    rng_state = state_data.get("rng")
     if isinstance(rng_state, dict):
         try:
             state.rng.setstate(rng_state)
@@ -345,7 +406,7 @@ def _restore_game(data: dict[str, Any], default_armory: str) -> GameState:
     # 1) 单位
     units: list[Unit] = []
     max_uid = 0
-    for d in data.get("units", []):
+    for d in state_data.get("units", []):
         tid = d.get("template")
         if tid not in scenario.armory.templates:
             continue
@@ -413,7 +474,7 @@ def _restore_game(data: dict[str, Any], default_armory: str) -> GameState:
         state._uid_next = max_uid + 1
 
     # 2) 地块可变状态
-    for d in data.get("tiles", []):
+    for d in state_data.get("tiles", []):
         t = state.map.at(int(d["x"]), int(d["y"]))
         if t is None:
             continue
@@ -444,7 +505,7 @@ def _restore_game(data: dict[str, Any], default_armory: str) -> GameState:
 
     # 3) 在飞弹药
     missiles: list[Missile] = []
-    for d in data.get("missiles", []):
+    for d in state_data.get("missiles", []):
         attacker = state.unit_by_uid(int(d["attacker_uid"]))
         if attacker is None:
             continue
@@ -465,7 +526,7 @@ def _restore_game(data: dict[str, Any], default_armory: str) -> GameState:
 
     # 4b) 想定事件：恢复已触发状态，避免读档后事件重复执行。
     # 按索引匹配（同回合多条事件不会串台）；旧档没有 "i" 字段时回退到 turn。
-    ev_data = [d for d in data.get("events", []) if isinstance(d, dict)]
+    ev_data = [d for d in state_data.get("events", []) if isinstance(d, dict)]
     by_index = {int(d["i"]): bool(d.get("fired", False))
                 for d in ev_data if "i" in d}
     by_turn = {int(d.get("turn", 0)): bool(d.get("fired", False))
@@ -477,7 +538,7 @@ def _restore_game(data: dict[str, Any], default_armory: str) -> GameState:
             ev.fired = by_turn[ev.turn]
 
     # 4c) 卫星情报与规则触发状态（v3.5.5 F3/F4：缺失时按默认值，旧档可读）
-    sat = data.get("sat") or {}
+    sat = state_data.get("sat") or {}
     if isinstance(sat, dict):
         recon = sat.get("recon") or {}
         for sd in (Side.BLUE, Side.RED):
@@ -493,30 +554,30 @@ def _restore_game(data: dict[str, Any], default_armory: str) -> GameState:
         state.sat_track = restored
 
     # 规则 fired 按索引还原：规则列表来自想定，顺序稳定
-    rf = data.get("rules_fired")
+    rf = state_data.get("rules_fired")
     if isinstance(rf, list):
         for i, rule in enumerate(getattr(state, "rules", [])):
             if i < len(rf):
                 rule.fired = bool(rf[i])
 
     # 5) 全局计数与日志
-    state.turn_count = int(data.get("turn", 1))
-    state.turn_limit = int(data.get("turn_limit", state.turn_limit))
-    state.phase = data.get("phase", "player")
+    state.turn_count = int(state_data.get("turn", 1))
+    state.turn_limit = int(state_data.get("turn_limit", state.turn_limit))
+    state.phase = state_data.get("phase", "player")
     if state.phase == "ai":
         state.phase = "player"      # 存档不保存 AI 中间态
-    state.over = bool(data.get("over", False))
-    winner = data.get("winner")
+    state.over = bool(state_data.get("over", False))
+    winner = state_data.get("winner")
     state.winner = Side(winner) if winner else None
-    state.win_reason = data.get("win_reason", "")
-    state.salvo_setting = int(data.get("salvo", 1))
-    for s, v in data.get("vp", {}).items():
+    state.win_reason = state_data.get("win_reason", "")
+    state.salvo_setting = int(state_data.get("salvo", 1))
+    for s, v in state_data.get("vp", {}).items():
         state.vp[Side(s)] = int(v)
-    for s, v in data.get("gps", {}).items():
+    for s, v in state_data.get("gps", {}).items():
         state.gps[Side(s)] = float(v)
-    for s, v in data.get("casualties", {}).items():
+    for s, v in state_data.get("casualties", {}).items():
         state.casualties[Side(s)] = int(v)
-    for s, v in data.get("stats", {}).items():
+    for s, v in state_data.get("stats", {}).items():
         try:
             side = Side(s)
         except ValueError:
@@ -526,16 +587,18 @@ def _restore_game(data: dict[str, Any], default_armory: str) -> GameState:
                 if k in state.stats[side]:
                     state.stats[side][k] = int(n)
     state.vp_history = []
-    for row in data.get("vp_history", []):
+    for row in state_data.get("vp_history", []):
         if isinstance(row, (list, tuple)) and len(row) == 3:
             state.vp_history.append((int(row[0]), int(row[1]), int(row[2])))
 
     state.log = []
     for e in data.get("log", []):
-        sd = e.get("side")
-        state.log.append(LogEntry(int(e.get("turn", 1)), Side(sd) if sd else None,
+        esd = e.get("side")
+        state.log.append(LogEntry(int(e.get("turn", 1)), Side(esd) if esd else None,
                                   e.get("text", ""), e.get("kind", "info")))
-    state.log_message(None, f"读取存档：第 {state.turn_count} 回合 · {state.map.name}", "system")
+    # v3.6 WP-1：不再往战报里追加「读取存档」——那会让
+    # 「存档→读档→再存档」的 state 字节不一致（幂等验收）。界面状态栏仍提示。
+    state.log_dropped = int(state_data.get("log_dropped", 0) or 0)
     # 升级说明也进战报：玩家翻战报时能看见「这局是从旧档升上来的」，
     # 而不是只在读档那一瞬间闪过的状态栏提示
     for note in notes:
@@ -574,11 +637,15 @@ def list_slots(root: str) -> list[dict]:
         try:
             with open(p, "r", encoding="utf-8") as f:
                 data = json.load(f)
+            # v7：槽位信息直接读 meta，不必载入整档
+            meta = data.get("meta") if isinstance(data.get("meta"), dict) else {}
+            sd = data.get("state") if isinstance(data.get("state"), dict) else data
             out.append({
                 "slot": i, "exists": True, "path": p,
-                "turn": data.get("turn", 0),
-                "scenario": os.path.basename(data.get("scenario", "")),
-                "player": data.get("player_side", "BLUE"),
+                "turn": meta.get("turn", sd.get("turn", 0)),
+                "scenario": meta.get("scenario_name")
+                or os.path.splitext(os.path.basename(sd.get("scenario", "")))[0],
+                "player": meta.get("player_side", sd.get("player_side", "BLUE")),
                 "mtime": os.path.getmtime(p),
             })
         except Exception:

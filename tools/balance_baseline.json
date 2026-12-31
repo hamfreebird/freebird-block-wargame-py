@@ -1,0 +1,48 @@
+{
+ "maps": {
+  "steppe_thunder": {
+   "blue": 6,
+   "draw": 2,
+   "fire": 1320,
+   "red": 12,
+   "seeds": 20,
+   "top_rate": 0.6,
+   "top_side": "R",
+   "turns": 20
+  },
+  "strait_confrontation": {
+   "blue": 13,
+   "draw": 0,
+   "fire": 264,
+   "red": 7,
+   "seeds": 20,
+   "top_rate": 0.65,
+   "top_side": "B",
+   "turns": 20
+  },
+  "strait_shield": {
+   "blue": 5,
+   "draw": 3,
+   "fire": 461,
+   "red": 12,
+   "seeds": 20,
+   "top_rate": 0.6,
+   "top_side": "R",
+   "turns": 20
+  },
+  "training_ground": {
+   "blue": 11,
+   "draw": 0,
+   "fire": 691,
+   "red": 9,
+   "seeds": 20,
+   "top_rate": 0.55,
+   "top_side": "B",
+   "turns": 20
+  }
+ },
+ "seeds": 20,
+ "threshold": 0.85,
+ "turns": 20,
+ "version": 1
+}

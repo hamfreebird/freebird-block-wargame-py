@@ -1,4 +1,4 @@
-"""示例模组：近地轨道支援（v2.0 模组接口演示）。
+"""示例模组：近地轨道支援（SDK 2.0 事件对象钩子演示）。
 
 这个模组演示了模组接口的三项能力：
 
@@ -92,11 +92,9 @@ def register(api) -> None:
     api.log("近地轨道支援：已注册「机载激光吊舱」与「概念激光攻击机」")
 
 
-def _recharge_energy(state, turn: int) -> None:
-    """每回合为概念机补充能量。
-
-    设定上概念机的能量来自外置轨道平台，因此不像普通弹药那样稀缺。
-    """
+def _recharge_energy(ev) -> None:
+    """每回合为概念机补充能量（SDK 2.0：ev 为事件对象）。"""
+    state = ev.state
     for u in state.units:
         if not u.alive or u.template.id != CONCEPT_UNIT_ID:
             continue
@@ -113,15 +111,25 @@ def _recharge_energy(state, turn: int) -> None:
                              "system")
 
 
-def _laser_penetration(state, attacker, target, weapon, damage):
+def _laser_penetration(ev):
     """激光对轻装甲目标伤害加成。
 
     返回新的伤害值；返回 ``None`` 表示不修改。
     """
+    weapon = ev.weapon
+    target = ev.target
     if weapon is None or getattr(weapon, "id", "") != "orbital_laser":
         return None
     armor = float(getattr(target, "template", None).armor) if target else 0.0
     if armor >= 0.3:
         return None
     # 轻装甲目标：激光直接烧穿，伤害 ×1.35
-    return float(damage) * 1.35
+    return float(ev.damage) * 1.35
+
+
+def on_load(api) -> None:
+    api.log("example_orbital: on_load")
+
+
+def on_unload(api) -> None:
+    api.log("example_orbital: on_unload")

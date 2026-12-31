@@ -6,13 +6,13 @@
 steppe 蓝 19/20），单种子完全看不到。本工具把"多种子分布"变成可复现
 的自检：任一图在 N 个种子下胜率 >= 阈值就报 warning（默认 85%）。
 
-**只报 warning 不让 CI 红**：关卡设计本来就可能偏斜（海峡图是隔海
-封锁剧本）。硬门禁会逼所有后续改动迁就当前数值。观察两轮后再决定
-是否升级为 error。
+v3.6 WP-7：加 ``--gate`` 后任一图胜率 ≥ 阈值返回非零（CI 硬门禁）；
+不加 ``--gate`` 仍只报 warning。``--write-baseline`` 写入基线摘要。
 
 用法：
-    python tools/test_balance_dist.py            # 默认 8 种子
-    python tools/test_balance_dist.py --seeds 20 # 20 种子（约 45 分钟）
+    python tools/test_balance_dist.py                         # 默认 8 种子，仅提示
+    python tools/test_balance_dist.py --seeds 20 --turns 20 --gate
+    python tools/test_balance_dist.py --seeds 20 --write-baseline tools/balance_baseline.json
 """
 from __future__ import annotations
 
@@ -81,9 +81,14 @@ def main() -> int:
     ap.add_argument("--seeds", type=int, default=8)
     ap.add_argument("--threshold", type=float, default=0.85)
     ap.add_argument("--turns", type=int, default=20)
+    ap.add_argument("--gate", action="store_true",
+                    help="硬门禁：任一图胜率 ≥ 阈值时返回非零")
+    ap.add_argument("--write-baseline", default="",
+                    help="把本次统计摘要写入基线 JSON 文件")
     args = ap.parse_args()
 
     warnings: list[str] = []
+    summary: dict[str, dict] = {}
     t0 = time.perf_counter()
     for m in MAPS:
         wins = {"B": 0, "R": 0, "D": 0}
@@ -100,12 +105,32 @@ def main() -> int:
             warnings.append(f"{m}：{top} 方 {count}/{args.seeds} 胜（{rate:.0%}）")
         print(f"{m:22} 蓝{wins['B']:2} 红{wins['R']:2} 平{wins['D']:2}"
               f"  fire={fire:4}{flag}")
+        summary[m] = {
+            "seeds": args.seeds, "turns": args.turns,
+            "blue": wins["B"], "red": wins["R"], "draw": wins["D"],
+            "fire": fire, "top_side": top, "top_rate": round(rate, 3),
+        }
 
-    print(f"\n{len(warnings)} 张图超过 {args.threshold:.0%} 胜率阈值"
+    print(f"\n{len(warnings)} 张图达到 {args.threshold:.0%} 胜率阈值"
           f"（耗时 {time.perf_counter() - t0:.0f}s）")
     for w in warnings:
         print("  [提示]", w)
-    # 只报 warning，不失败——见模块文档的理由
+    if args.write_baseline:
+        import json
+        payload = {
+            "version": 1,
+            "threshold": args.threshold,
+            "seeds": args.seeds,
+            "turns": args.turns,
+            "maps": summary,
+        }
+        with open(args.write_baseline, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=1, sort_keys=True)
+            f.write("\n")
+        print(f"基线已写入 {args.write_baseline}")
+    if args.gate and warnings:
+        print("✗ --gate 失败：存在达到阈值的偏斜地图")
+        return 1
     return 0
 
 

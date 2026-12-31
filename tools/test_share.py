@@ -82,14 +82,16 @@ def test_version() -> None:
 # 2. 想定分享格式
 # --------------------------------------------------------------------------- #
 def test_package() -> None:
-    section("想定包（.bwscn v2）")
+    section("想定包（.bwscn v3）")
     out = os.path.join(_TMP, "pkg", "sample.bwscn")
     _pkg.export_package([MAP], ARMORY, out, name="测试包", author="tester",
                         include_armory=False)
     check(os.path.isfile(out), "导出成功")
 
     man = _pkg.inspect_package(out)
-    check(man.version == _pkg.PACKAGE_VERSION == 2, f"清单格式版本为 2（实际 {man.version}）")
+    check(man.version == _pkg.PACKAGE_VERSION == 3, f"清单格式版本为 3（实际 {man.version}）")
+    check(man.created_by == _ver.GAME_VERSION, "清单记录 created_by（v3）")
+    check(man.min_game_version == "3.6.0", "清单记录 min_game_version（v3）")
     check(man.game_version == _ver.GAME_VERSION,
           f"清单记录了游戏版本（{man.game_version}）")
     check(man.compat_note() == "", "同版本导出 → 无兼容提示")
@@ -178,6 +180,28 @@ def test_package() -> None:
         check("高于当前程序支持" in str(exc), "更高格式版本给出明确原因")
 
 
+    # v3 想定包：可内嵌 v4 回放
+    from core.commands import CMD_HOLD, Command, CommandLog
+    from core.engine import GameState
+    from core.enums import Side as _Side
+    sc0 = load_scenario(MAP, ARMORY)
+    st0 = GameState(sc0, _Side.BLUE, seed=77)
+    rf_embed = ReplayFile.from_game(sc0 and st0, os.path.basename(MAP),
+                                    CommandLog([Command(CMD_HOLD, {"uid": 1}, 1)]),
+                                    scenario_path=MAP)
+    rp = os.path.join(_TMP, "pkg", "embed.bwrep")
+    rf_embed.save(rp)
+    out3 = os.path.join(_TMP, "pkg", "with_replay.bwscn")
+    _pkg.export_package([MAP], ARMORY, out3, name="带回放", include_armory=False,
+                        replay_path=rp)
+    man3 = _pkg.inspect_package(out3)
+    check(man3.replay_included and man3.checksum_of("replay.bwrep"),
+          "v3 包内嵌 v4 回放并登记校验和")
+    res3b = _pkg.import_package(out3, os.path.join(_TMP, "maps_r3"), ARMORY,
+                                merge_armory=False)
+    check(res3b.replay_version == 4, "导入 v3 包识别出回放版本 4")
+
+
 # --------------------------------------------------------------------------- #
 # 3. 回放分享
 # --------------------------------------------------------------------------- #
@@ -189,8 +213,8 @@ def _spectate_match(seed: int = 424242) -> SpectatorMatch:
 
 
 def test_replay_share() -> None:
-    section("回放分享（.bwrep v3）")
-    check(REPLAY_VERSION == 3, f"回放格式版本为 3（实际 {REPLAY_VERSION}）")
+    section("回放分享（.bwrep v4）")
+    check(REPLAY_VERSION == 4, f"回放格式版本为 4（实际 {REPLAY_VERSION}）")
 
     m = _spectate_match()
     rf = ReplayFile.from_spectate(m.state, os.path.basename(MAP),
@@ -200,6 +224,9 @@ def test_replay_share() -> None:
     check(len(rf.scenario_sha256) == 64, "记录了想定指纹")
     check(rf.game_version == _ver.GAME_VERSION, "记录了游戏版本")
     check(rf.commands == [], "观战回放不存命令流（只存种子）")
+    check(rf.version == 4 and rf.format == "bwreplay", "v4 回放带格式标识")
+    check(rf.turn_hashes == [] and rf.turn_offsets == [], "观战回放空命令流的回合分块为空")
+    check(isinstance(rf.result, dict) and "vp" in rf.result, "v4 回放带结果摘要")
 
     path = os.path.join(_TMP, "rep", "ai.bwrep")
     rf.save(path)
@@ -253,15 +280,18 @@ def test_replay_share() -> None:
     rf2.save(p2)
     check(len(ReplayFile.load(p2).commands) == 2, "命令流往返一致")
 
-    # 旧版回放（版本 1，无 kind / 内嵌）仍能读
-    old = os.path.join(_TMP, "rep", "old.bwrep")
-    with open(old, "w", encoding="utf-8") as f:
-        json.dump({"version": 1, "scenario": name, "seed": 5,
-                   "player_side": "BLUE", "commands": []}, f)
-    o = ReplayFile.load(old)
-    check(o.version == 1 and o.kind == "match" and o.scenario_data is None,
-          "旧版回放按默认值解析")
-    check(o.compat_note() == "", "旧版回放没有版本标记时不乱报兼容问题")
+    # v3 及更早回放：v3.6 断代，加载必须抛可读 ReplayError
+    for old_ver in (1, 3):
+        old = os.path.join(_TMP, "rep", f"old_v{old_ver}.bwrep")
+        with open(old, "w", encoding="utf-8") as f:
+            json.dump({"version": old_ver, "scenario": name, "seed": 5,
+                       "player_side": "BLUE", "commands": []}, f)
+        try:
+            ReplayFile.load(old)
+            check(False, f"v{old_ver} 旧回放应被拒绝")
+        except ReplayError as exc:
+            check("停用" in str(exc) and "v3.5.11" in str(exc),
+                  f"v{old_ver} 旧回放给出断代提示（{str(exc)[:36]}…）")
 
     # 版本号高于程序支持 → 拒绝
     future = os.path.join(_TMP, "rep", "future.bwrep")

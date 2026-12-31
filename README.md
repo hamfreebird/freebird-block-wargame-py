@@ -3,7 +3,7 @@
 <img src="assets/icon/icon_256.png" align="right" width="128" alt="方块兵棋图标">
 
 [![CI](https://github.com/hamfreebird/freebird-block-wargame-py/actions/workflows/ci.yml/badge.svg)](https://github.com/hamfreebird/freebird-block-wargame-py/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v3.5.11-blue)](https://github.com/hamfreebird/freebird-block-wargame-py/releases)
+[![Release](https://img.shields.io/badge/release-v3.6.0-blue)](https://github.com/hamfreebird/freebird-block-wargame-py/releases)
 [![Contributors](https://img.shields.io/badge/contributors-hamfreebird-orange)](https://github.com/hamfreebird)
 
 基于 **Python + pygame** 的回合制现代联合作战推演。地图为 n×n 方块战场，每格承载海拔、地形、
@@ -23,15 +23,21 @@
 
 ---
 
-> ## ⚠️ 版本路线公告（2026-12-15）
+> ## ⚠️ v3.6.0 破坏性更新已发布（2026-12）
 >
-> **v3.5.11 是 v3.5 系列的最后一个稳定更新。** 从 **v3.6.0** 起将引入
-> **破坏性更新（breaking changes）**——数据模型、存档格式、模组 SDK
-> 或命令流协议可能发生不兼容改动，旧版本存档 / 回放 / 第三方模组
-> **不保证**能在 v3.6 中直接使用。
+> **v3.6.0 是破坏性更新。** 升级前请先备份 `saves/` 与 `mods/`。
 >
-> 需要长期稳定使用的场景，请停留在 **v3.5.11**；升级前请先备份
-> `saves/` 与自定义 `mods/`。v3.6 的具体变更清单将在发布前另行公布。
+> - **存档**：v3.5.x 的存档会**自动迁移**到 v7（`5→6→7`）；迁移后的存档
+>   不能再被 v3.5.x 读取。
+> - **回放**：v3.5.x 录制的回放（v3 及更早）**不能**在 v3.6 播放；需要观看
+>   请保留 v3.5.11，或用 `tools/replay_v3_dump.py` 只读导出文本时间线。
+> - **模组**：SDK 升级到 **2.0.0**（manifest schema 2、事件对象钩子
+>   `handler(ev)`、生命周期 `on_load`/`on_unload`）。1.x 模组拒绝加载并给出
+>   迁移提示，详见 [`MIGRATION_v3.6.md`](MIGRATION_v3.6.md)。
+> - **想定包**：旧 `.bwscn` 仍可导入想定；包内嵌的旧回放不可播。
+>
+> 完整迁移说明见 [`MIGRATION_v3.6.md`](MIGRATION_v3.6.md)。
+> 需要停留在旧协议的场景请使用 **v3.5.11**。
 
 ---
 
@@ -252,13 +258,17 @@ powershell packaging/build_windows.ps1   # 生成 Windows 安装包
 
 ---
 
-## 现状与审计
+## 路线与计划
 
-当前状态、性能实测与已知问题见 [AUDIT.md](AUDIT.md)——它取代了原来的路线图：
-不再列「接下来做什么」，只记录「现在实际怎么样」，每条结论都附实测数据
-或可点开的代码位置。
+下一阶段计划见 [AUDIT.md](AUDIT.md)——**v3.6.0 已完成**，文档保留
+v3.6 → v3.7 的路线与验收记录。发布历史见 [ROADMAP_HISTORY.md](ROADMAP_HISTORY.md)，
+破坏性变更与迁移步骤见 [MIGRATION_v3.6.md](MIGRATION_v3.6.md)。
+
+> v3.6.0 为破坏性更新（存档迁移 / 回放与模组断代 / 想定包 v3）。
 
 已发布版本：
+
+- **v3.6.0**（已发布）—— v3.6 协议与地基：存档 v7 自动迁移 · 回放 v4 · 模组 SDK 2.0 · 想定包 v3 · 距离场性能 · AI 跨海投送
 
 - **v1.5**（已发布）—— 同格共存机制 · 128×128 大型战役想定 · 美方兵种扩充
 - **v2.0**（已发布）—— 对局回放 · 可复现随机流 · 模组接口 · 12 步教学

@@ -260,6 +260,45 @@ def test_replay_file() -> None:
     st2 = rep.run()
     check(not compare(snapshot(st), snapshot(st2)), "从文件重放结果一致")
 
+    # v3.6 WP-2：v4 结构字段齐全；v3 断代；坏档给可读 ReplayError
+    import json as _json
+    from core.replay import REPLAY_VERSION, ReplayError
+    check(REPLAY_VERSION == 4, "回放格式版本为 4")
+    raw = _json.load(open(path, encoding="utf-8"))
+    check(raw.get("format") == "bwreplay" and "turns" in raw
+          and "turn_offsets" in raw and "turn_hashes" in raw and "result" in raw,
+          "v4 回放包含 format/turns/turn_offsets/turn_hashes/result")
+    bad = dict(raw)
+    bad.pop("turns", None)
+    bp = path + ".bad.bwrep"
+    _json.dump(bad, open(bp, "w", encoding="utf-8"), ensure_ascii=False)
+    try:
+        ReplayFile.load(bp)
+        check(False, "缺 turns 的 v4 回放应被拒绝")
+    except ReplayError as exc:
+        check("turns" in str(exc), f"缺字段报 ReplayError（{str(exc)[:30]}）")
+    tampered = _json.loads(_json.dumps(raw))
+    if tampered.get("commands"):
+        tampered["commands"][0]["args"] = {"x": 999}
+        tp = path + ".tamper.bwrep"
+        _json.dump(tampered, open(tp, "w", encoding="utf-8"), ensure_ascii=False)
+        try:
+            ReplayFile.load(tp)
+            check(False, "命令流被篡改的 v4 回放应被拒绝")
+        except ReplayError as exc:
+            check("损坏" in str(exc) or "不一致" in str(exc),
+                  f"篡改命令流被校验拦下（{str(exc)[:30]}）")
+    old = path + ".v3.bwrep"
+    with open(old, "w", encoding="utf-8") as f:
+        _json.dump({"version": 3, "scenario": "x.json", "seed": 1,
+                    "player_side": "BLUE", "commands": []}, f)
+    try:
+        ReplayFile.load(old)
+        check(False, "v3 回放应断代拒绝")
+    except ReplayError as exc:
+        check("停用" in str(exc) and "v3.5.11" in str(exc),
+              "v3 回放给出可读断代提示")
+
 
 def test_ui_records_commands() -> None:
     """UI 层确实在记录命令。"""

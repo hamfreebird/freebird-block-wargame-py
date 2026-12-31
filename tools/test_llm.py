@@ -302,7 +302,9 @@ def test_fallback_paths() -> None:
 def test_weights_affect_ai() -> None:
     print("\n--- 决心确实影响 AI ---")
     base = fresh(path=MAP_OBJ)
-    sig_base = run_ai(base, None, turns=2)
+    # v3.6：AI 目标评分加入守军分摊与炮兵阵位后，前两回合的先头动作
+    # 可能重合（同一走廊）；跑 4 回合以覆盖改派生效后的真实差异。
+    sig_base = run_ai(base, None, turns=4)
     ids = objective_map(base)
     far = next(((oid, t) for oid, t in ids if t.owner is not Side.RED), None)
     check(far is not None, "找到一个不属于自己的目标点")
@@ -312,7 +314,7 @@ def test_weights_affect_ai() -> None:
     st = fresh(path=MAP_OBJ)
     sig_llm = run_ai(st, Directive(stance="assault", main_effort=(tile.x, tile.y),
                                    main_name=tile.objective_name or oid,
-                                   source="llm"), turns=2)
+                                   source="llm"), turns=4)
     check(sig_base != sig_llm, "给了决心之后动作序列发生变化")
     check(bool(st.ai_last_directive.get(Side.RED)), "决心被记进对局状态（战报可见）")
     check(st.ai_last_directive[Side.RED].source == "llm", "来源标记为 llm")

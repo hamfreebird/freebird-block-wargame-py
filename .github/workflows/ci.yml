@@ -34,11 +34,6 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
         python-version: ["3.10", "3.11", "3.12", "3.13"]
-        # v3.4.4：文档承诺 macOS 支持（配置路径 / Apple 字体候选），
-        # 但矩阵此前只有 2 OS。补一组 macOS 3.12 做最低限度验证。
-        include:
-          - os: macos-latest
-            python-version: "3.12"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,6 +44,246 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      # v3.4.4：CI runner 此前没有任何 CJK 字体，中文全渲染成豆腐块，
+      # 而旧断言只比 mono/plain 像素相等——假绿。装字体让字形门禁真正生效。
+      - name: 安装中文字体（非 Windows）
+        if: runner.os != 'Windows'
+        run: |
+          if [ "${{ runner.os }}" = "Linux" ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq fonts-noto-cjk fonts-droid-fallback
+            # 纯 TTF 回退：pygame 在部分 Linux 平台加载 TTC 会静默失败（v3.5.5 F21）
+            fc-list :lang=zh | head -5 || true
+          fi
+          # macOS 自带 PingFang / Arial Unicode，theme.py 已列出其路径
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: 语法编译检查
+        run: python -m compileall -q core ui tools main.py
+
+      - name: 未定义名检查（本地同款，无需联网）
+        run: python tools/check_names.py
+
+      - name: 打包脚本兼容性检查（编码 / 输出目录）
+        run: python tools/check_scripts.py
+
+      - name: 文字锚点静态检查（pygame 只认 9 种锚点）
+        run: python tools/check_anchors.py
+
+      - name: UI 布局自检（按钮重叠 / 越界 / 遮挡）
+        run: python tools/check_layout.py
+
+      - name: 配色对比度自检（四主题 × 关键前景 ≥ WCAG 阈值）
+        run: python tools/check_contrast.py
+
+      - name: 重复定义守卫（同名函数静默覆盖）
+        run: python tools/check_dupes.py
+
+      - name: 工作流语法自检（run 块缩进 / YAML 解析）
+        run: |
+          # G24：pyyaml 在 requirements-dev.txt，原先下一步才装，
+          # 导致 YAML 解析那一半在 CI 永远 SKIP。
+          python -m pip install -q -r requirements-dev.txt
+          python tools/check_workflows.py
+
+      - name: 静态检查（未使用导入 / 语法错误，配置见 ruff.toml）
+        run: |
+          python -m pip install -r requirements-dev.txt
+          ruff check .
+
+      - name: 数据校验（地图 + 武器库）
+        run: python main.py --check
+
+      - name: 作战逻辑自检（26 条不变量）
+        run: python tools/diag.py 20
+
+      - name: 规则层单元测试（纯函数输入输出 / 覆盖清单）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_units.py
+
+      - name: 技术债守卫（随机兜底 / 位置索引 / 地块索引 / 探测指纹）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_debt.py
+
+      - name: 同格共存规则自检（空地同格 / 敌我判定 / 机动落点）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_stack.py
+
+      - name: 对局回放自检（可复现 / 可重演）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_replay.py
+
+      - name: 模组接口自检（注册 / 钩子 / 错误隔离）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_mods.py
+
+      - name: 单位图标包自检（清单 / 位图 / 降级）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_icons.py
+
+      - name: 战役编辑器自检（编排 / 校验 / 保存）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_campaign_editor.py
+
+      - name: 性能回归自检（渲染 / 探测 / 结论一致性）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_perf.py
+
+      - name: AI 战术库自检（可达性 / 保底移动 / 战术规则）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_ai_tactics.py
+
+      - name: 规则钩子自检（条件 / 效果 / 容错）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_hooks.py
+
+      - name: 事件总线自检（五条阵亡路径 / 订阅分发 / 错误隔离）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_bus.py
+
+      - name: 平衡体检（兵种树 / 想定部署）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/balance_check.py
+      - name: 多种子胜率分布（B5 / 第十一轮）
+        # 3 种子 × 12 回合，约 3 分钟（海峡图占大头）。只报 warning 不失败。
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_balance_dist.py --seeds 3 --turns 12
+      - name: 多种子胜率分布闸门（WP-7：main 20 种子硬门禁）
+        # PR 只跑上面的 3 种子提示；push main 用 20 种子跑 --gate（阈值 85%）。
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_balance_dist.py --seeds 20 --turns 20 --gate --write-baseline tools/balance_baseline.json
+
+      - name: 主题与教学自检（浅色适配 / 教学触发边界）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_theme.py
+
+      - name: 文档自检（目录 / 锚点 / 版本号）
+        run: python tools/check_docs.py
+
+      - name: SDK 文档自检（目录 / 符号可解析 / 清单全覆盖）
+        run: python tools/check_sdk.py
+
+      - name: 模组 SDK 自检（manifest / 版本承诺 / 依赖 / 注入）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_sdk.py
+
+      - name: 语言包校验（覆盖率 / 占位符 / 译文残留）
+        run: python tools/lang_check.py
+
+      - name: 本地化运行时自检（分层包 / 回退链 / 格式化）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_i18n.py
+
+      - name: 键盘导航自检（设置 / 主菜单 / 系统菜单）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_keyboard.py
+
+      - name: 无障碍自检（字号三档度量 / 色盲形状标识）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_a11y.py
+
+      - name: 视觉回归自检（地形材质存在性 / 四主题 / 图标立体门槛）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_visual.py
+
+      - name: 分享与观战自检（想定包校验和 / 回放内嵌想定 / AI 对战可复现）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_share.py
+
+      - name: 存档自检（随机流往返 / 坏档不崩）
+        run: python tools/test_save.py
+
+      - name: 大模型指挥官自检（接线 / 校验 / 降级 / 回放携带决心）
+        # 不需要模型：全程用替身客户端。跑一次真实推理要 10 秒且要 1.1GB
+        # 权重，CI 里既没有也不该有。
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_llm.py
+
+      - name: 机制边界自检（风与烟幕 / 工事工期 / 多段拦截）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_mechanics.py
+
+      - name: 兵种相克自检（连续函数 / 有界 / 不串命中率）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_counter.py
+
+      - name: 补给链自检（断粮降火力 / 备件 / 油料）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_logistics.py
+
+      - name: 想定战术校验自检（谁也打不到 / 制高点 / 防空伞）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_validate.py
+
+      - name: AI 战术深化自检（改派 / 撤退 / 集火 / 交叉火力 / 佯攻 / A/B 不失分）
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/test_ai_deep.py
+
+      - name: 无界面 UI 冒烟测试
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: python tools/smoke_test.py
+
+      - name: 双 AI 推演
+        # 按**地图名**引用而不是序号——新增地图不会打乱既有引用
+        run: |
+          python main.py --sim 16 --map steppe_thunder
+          python main.py --sim 18 --map strait_shield
+          python main.py --sim 8 --map training_ground
+          # 大型想定（128×128）：回合数少，只验证能加载并正常推进
+          python main.py --sim 3 --map strait_confrontation
+
+  verify_macos:
+    name: 校验 · macos-latest · Python 3.12（push / tag 才跑）
+    # WP-9（v3.6）：macOS runner 在 PR 阶段连续多轮排队 15 分钟被取消，
+    # 移出 PR 矩阵；push main 与 tag 仍完整校验 macOS。
+    if: github.event_name != 'pull_request'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 文档自检要比对「最新 git 标签 == 基线」。默认的浅克隆不带标签，
+          # 那条校验会静默跳过——取全量历史才能真的校验。
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements.txt
 

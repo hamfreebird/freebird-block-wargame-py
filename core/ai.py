@@ -148,8 +148,14 @@ class AIPlanner:
         # P7（第八轮）：断补给单位回最近的己方补给点，而不是继续前压。
         # 实测基线里断补给单位下一回合前压 50 次、后撤 13 次。
         # 只对连续断补给 >=1 回合的地面/水面单位生效，避免正常推进被打断。
-        if unit.supply_dry >= 2 and unit.domain in (Domain.LAND, Domain.INFRA,
-                                                    Domain.SEA, Domain.SUB):
+        # v3.6 C10：接线 resupply_needed / supply_status（此前是死代码）
+        _supply_ok, _ = rules.supply_status(state, unit)
+        _need_supply = (unit.supply_dry >= 2
+                        or (unit.supply_dry >= 1
+                            and (not _supply_ok
+                                 or tactics.resupply_needed(state, self.side, unit))))
+        if _need_supply and unit.domain in (Domain.LAND, Domain.INFRA,
+                                            Domain.SEA, Domain.SUB):
             if rules.service_tile(state, unit) is not None:
                 return None          # 已在补给点：停留
             spot = self._nearest_supply(state, unit)
@@ -801,23 +807,37 @@ class AIPlanner:
         return best
 
     def _nearest_base(self, state: "GameState", unit: Unit) -> tuple[int, int] | None:
-        """最近的己方可用机场（或航母）。"""
+        """最近的己方可用机场（或航母）。
+
+        WP-5：机场列表按 (side, map_epoch) 缓存在对局状态上——此前每次
+        调用都遍历 16k 格，海峡图 2 回合实测被调用 1015 次、耗 4.2 秒。
+        """
+        cache = getattr(state, "_ai_base_cache", None)
+        if cache is None:
+            cache = state._ai_base_cache = {}
+        key = (unit.side, state.map_epoch)
+        bases = cache.get(key)
+        if bases is None:
+            bases = [(t.x, t.y) for t in state.map.iter_tiles()
+                     if t.facility is Facility.AIRBASE and t.owner is unit.side
+                     and t.operational]
+            cache.clear()
+            cache[key] = bases
         best: tuple[int, int] | None = None
         bd = 1e9
-        for t in state.map.iter_tiles():
-            if t.facility is Facility.AIRBASE and t.owner is unit.side and t.operational:
-                d = rules.dist((unit.x, unit.y), (t.x, t.y))
-                if d >= bd:
+        for bx, by in bases:
+            d = rules.dist((unit.x, unit.y), (bx, by))
+            if d >= bd:
+                continue
+            if (unit.x, unit.y) != (bx, by):
+                air_here = sum(1 for u in state.units_at(bx, by)
+                               if u.alive and u.domain is Domain.AIR
+                               and u.side is unit.side)
+                inbound = sum(1 for uid in self.returning
+                              if self.assign.get(uid) == (bx, by))
+                if air_here + inbound >= rules.AIRBASE_CAPACITY:
                     continue
-                if (unit.x, unit.y) != (t.x, t.y):
-                    air_here = sum(1 for u in state.units_at(t.x, t.y)
-                                   if u.alive and u.domain is Domain.AIR
-                                   and u.side is unit.side)
-                    inbound = sum(1 for uid in self.returning
-                                  if self.assign.get(uid) == (t.x, t.y))
-                    if air_here + inbound >= rules.AIRBASE_CAPACITY:
-                        continue
-                bd, best = d, (t.x, t.y)
+            bd, best = d, (bx, by)
         if best is not None:
             return best          # 固定机场优先：航母在机动，追着跑会耗尽燃油
         for u in state.units:
@@ -843,6 +863,50 @@ class AIPlanner:
         turns_needed = cost / max(1.0, unit.template.mp)
         reserve = turns_needed * self.FUEL_DRAIN + 0.32
         return unit.fuel < min(0.94, reserve)
+
+    @staticmethod
+    def _is_artillery(unit: Unit) -> bool:
+        """间瞄火力平台（自行火炮 / 火箭炮），不是直升机或直瞄单位。"""
+        if unit.domain not in (Domain.LAND, Domain.INFRA):
+            return False
+        kinds = {w.kind for w in unit.template.weapons}
+        return bool(kinds & {WeaponKind.ARTILLERY, WeaponKind.MLRS}) \
+            and all(k in (WeaponKind.ARTILLERY, WeaponKind.MLRS)
+                    for k in kinds)
+
+    def _artillery_post(self, state: "GameState", unit: Unit,
+                        target: tuple[int, int]) -> tuple[int, int] | None:
+        """找一个能打到 target 的射界阵位（距目标略小于最大射程）。
+
+        在目标周围按射程环采样，优先选离当前单位近、可通行且能停下的格。
+        """
+        w = next((w for w in unit.template.weapons
+                  if w.kind in (WeaponKind.ARTILLERY, WeaponKind.MLRS)), None)
+        if w is None:
+            return None
+        r_max = max(1.0, float(w.range_max) - 0.35)
+        tx, ty = target
+        best: tuple[int, int] | None = None
+        best_cost = 1e18
+        for dy in range(-int(math.ceil(r_max)), int(math.ceil(r_max)) + 1):
+            for dx in range(-int(math.ceil(r_max)), int(math.ceil(r_max)) + 1):
+                d = math.hypot(dx, dy)
+                if d > r_max or d < max(1.0, float(w.range_min) + 0.2):
+                    continue
+                x, y = tx + dx, ty + dy
+                t = state.map.at(x, y)
+                if t is None:
+                    continue
+                if t.terrain.value == "water" and not unit.template.amphibious:
+                    continue
+                if t.terrain.move_cost >= 90 and not unit.template.amphibious:
+                    continue
+                # 只按直线距离挑最近阵位——不要为每个候选算路径成本
+                # （那会把每个候选格变成距离场缓存的新目标，实测拖慢十倍）
+                c = rules.dist((unit.x, unit.y), (x, y))
+                if c < best_cost:
+                    best, best_cost = (x, y), c
+        return best
 
     def _assign_for(self, state: "GameState", unit: Unit) -> tuple[int, int] | None:
         """为单位分配一个固定目标点，避免逐回合摇摆。"""
@@ -881,6 +945,43 @@ class AIPlanner:
             if best is not None:
                 self.assign[unit.uid] = best
                 return best
+
+        # v3.6 WP-6（P6）：炮兵/火箭炮不上前线占点，而是进入能打到
+        # 敌方目标点/守军的射界阵位。若已在可打击阵位则留在原地。
+        if self._is_artillery(unit):
+            enemies = [e for e in state.enemies_of(self.side)
+                       if state.known_level(self.side, e) is not Detection.NONE
+                       and e.domain in (Domain.LAND, Domain.INFRA, Domain.SEA)]
+            targets = []
+            for t in state.objective_tiles:
+                if t.owner is not self.side:
+                    targets.append((t.x, t.y, 1.0 + t.victory_points * 0.2))
+            for e in enemies:
+                targets.append((e.x, e.y, 1.0 + e.template.cost / 180.0))
+            if targets:
+                w = next((w for w in unit.template.weapons
+                          if w.kind in (WeaponKind.ARTILLERY, WeaponKind.MLRS)), None)
+                if w is not None:
+                    r_max = float(w.range_max)
+                    best = None
+                    best_val = -1e18
+                    here = (unit.x, unit.y)
+                    for tx, ty, weight in targets:
+                        d = rules.dist(here, (tx, ty))
+                        if d <= r_max - 0.2:
+                            # 已经够得着：留在原地（有射界才打得到）
+                            best = here
+                            break
+                        post = self._artillery_post(state, unit, (tx, ty))
+                        if post is None:
+                            continue
+                        c = rules.dist(here, post)
+                        val = weight * 10.0 - c * 0.25
+                        if val > best_val:
+                            best_val, best = val, post
+                    if best is not None:
+                        self.assign[unit.uid] = best
+                        return best
 
         # 防空单位守土：优先守住己方目标点，不轻易前出
         if unit.template.interceptors > 0:
