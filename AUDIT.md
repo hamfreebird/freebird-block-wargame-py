@@ -14,7 +14,7 @@
 > 复现（H1–H5、M5 等）。最要紧的是距离场缓存、存档天气状态、回放待机命令、
 > 想定包落盘顺序、模组加载生命周期五处。
 
-## 当前基线（v3.6.1 · 未发版）
+## 当前基线（v3.6.1）
 
 > 审计基线为 v3.6.0（判断与证据见 §1–§7）；§8 为 v3.6.1 的实施结果与发版基线。
 
@@ -26,7 +26,7 @@
 | 协议常量 | `SAVE_VERSION=7` · `REPLAY_VERSION=4` · `API_VERSION=2.0.0` · `PACKAGE_VERSION=3` · `MANIFEST_SCHEMA=2` |
 | 自检 | 35 个 test/check 脚本全部 exit 0；`ruff check .` 0 告警；`check_docs` / `check_sdk` / `check_workflows` 通过；`main.py --check` 0 错误（24 条 `[警告]` + 13 条 `[信息]`）；`diag 20` 0 错误；`smoke_test` 通过 |
 | 平衡（20 种子） | 草原 5:12:3（fire 1404）· 海峡 4:16（fire 561）· 屏障 5:12:3（fire 460）· 训练场 11:9（fire 691）；最高胜率 80%，`--gate` rc=0，基线已写入 `tools/balance_baseline.json` |
-| 性能 | 海峡 20 回合双 AI 21.8 s（目标 ≤60 s，部署微调后量级不变）；`big256` 整帧 6.6 ms（预算 16.7 ms） |
+| 性能 | 海峡 20 回合双 AI 19.4 s（实测，目标 ≤60 s）；`big256` 整帧 6.6 ms（预算 16.7 ms） |
 | 已核实通过 | v5/v6/v7 存档迁移可读、v6 的 rng 逐位一致、v7 往返与新增字段往返幂等；v3 回放可读拒绝；schema 1 / 缺 `api` 的 manifest 拒绝且不执行代码；两个示例模组按 2.0 加载；v4 篡改 `commands` 与 `turn_offsets` 均被拦截 |
 
 ---
