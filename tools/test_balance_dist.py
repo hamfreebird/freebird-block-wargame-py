@@ -36,44 +36,22 @@ sys.path.insert(0, ROOT)
 os.environ.setdefault("BLOCKWARGAME_USER_DIR", tempfile.mkdtemp())
 
 from core import loader as L, paths as P  # noqa: E402
-from core.engine import GameState  # noqa: E402
 from core.enums import Side  # noqa: E402
-from core.ai import AIPlanner  # noqa: E402
+from core.sim import run_match  # noqa: E402
 
 MAPS = ("steppe_thunder", "strait_confrontation",
         "strait_shield", "training_ground")
 
 
 def one(mapname: str, seed: int, turns: int):
+    """跑一局并返回 (蓝VP, 红VP, 动作计数, 实际推进回合数)。"""
     sc = L.load_scenario(os.path.join(P.maps_dir(), f"{mapname}.json"),
                          P.armory_path())
-    st = GameState(sc, Side.BLUE, seed=seed)
     actions: dict[str, int] = {}
-
-    def play(side):
-        pl = AIPlanner(st, side)
-        guard = 0
-        while pl.pending() and guard < 800 and not st.over:
-            guard += 1
-            act = pl.step(st)
-            if act is None:
-                break
-            actions[act.kind] = actions.get(act.kind, 0) + 1
-            st.apply_ai_action(act)
-
-    for _ in range(turns):
-        if st.over:
-            break
-        st.phase = "player"
-        play(Side.BLUE)
-        st.resolve_missiles()
-        st.refresh_detection()
-        st.phase = "ai"
-        play(Side.RED)
-        st.resolve_missiles()
-        st.refresh_detection()
-        st._advance_turn()
-    return st.vp[Side.BLUE], st.vp[Side.RED], actions
+    st = run_match(sc, seed=seed, turns=turns, player_side=Side.BLUE,
+                   actions=actions)
+    played = int(getattr(st, "sim_turns", turns))
+    return st.vp[Side.BLUE], st.vp[Side.RED], actions, played
 
 
 def main() -> int:
@@ -85,40 +63,79 @@ def main() -> int:
                     help="硬门禁：任一图胜率 ≥ 阈值时返回非零")
     ap.add_argument("--write-baseline", default="",
                     help="把本次统计摘要写入基线 JSON 文件")
+    ap.add_argument("--baseline", default="",
+                    help="与已有基线 JSON 对比；某图最高胜率上升超阈值则失败（v3.6.1 M9）")
+    ap.add_argument("--drift-threshold", type=float, default=0.15,
+                    help="与 --baseline 对比时允许的最高胜率上升幅度（默认 0.15）")
     args = ap.parse_args()
 
     warnings: list[str] = []
+    drift_bad: list[str] = []
     summary: dict[str, dict] = {}
     t0 = time.perf_counter()
     for m in MAPS:
         wins = {"B": 0, "R": 0, "D": 0}
         fire = 0
+        played = 0
         for seed in range(1, args.seeds + 1):
-            b, r, acts = one(m, seed, args.turns)
+            b, r, acts, pl = one(m, seed, args.turns)
             wins["B" if b > r else ("R" if r > b else "D")] += 1
             fire += acts.get("fire", 0)
-        top, count = max(wins.items(), key=lambda x: x[1])
-        rate = count / args.seeds
+            played = max(played, pl)
+        # v3.6.1 M9：偏斜只看蓝/红胜率，平局单列不当作“偏斜方”
+        if wins["B"] >= wins["R"]:
+            top, count = "B", wins["B"]
+        else:
+            top, count = "R", wins["R"]
+        rate = count / args.seeds if args.seeds else 0.0
         flag = ""
         if rate >= args.threshold:
             flag = "  ← 偏斜"
             warnings.append(f"{m}：{top} 方 {count}/{args.seeds} 胜（{rate:.0%}）")
         print(f"{m:22} 蓝{wins['B']:2} 红{wins['R']:2} 平{wins['D']:2}"
-              f"  fire={fire:4}{flag}")
+              f"  fire={fire:4}  回合{played}{flag}")
         summary[m] = {
-            "seeds": args.seeds, "turns": args.turns,
+            "seeds": args.seeds, "turns_requested": args.turns,
+            "turns_played": played,
             "blue": wins["B"], "red": wins["R"], "draw": wins["D"],
+            "draw_rate": round(wins["D"] / args.seeds, 3) if args.seeds else 0.0,
             "fire": fire, "top_side": top, "top_rate": round(rate, 3),
         }
+
+    if args.baseline and os.path.isfile(args.baseline):
+        import json
+        try:
+            old = json.load(open(args.baseline, encoding="utf-8"))
+            old_maps = old.get("maps", {}) if isinstance(old, dict) else {}
+            for m in MAPS:
+                om = old_maps.get(m)
+                if not isinstance(om, dict):
+                    continue
+                try:
+                    old_rate = float(om.get("top_rate", 0.0) or 0.0)
+                except (TypeError, ValueError):
+                    continue
+                delta = summary[m]["top_rate"] - old_rate
+                print(f"  基线对比 {m:20} 胜率 {old_rate:.0%} → "
+                      f"{summary[m]['top_rate']:.0%}（{delta:+.0%}）")
+                if delta > args.drift_threshold + 1e-9:
+                    drift_bad.append(
+                        f"{m}：最高胜率较基线上升 {delta:+.0%}"
+                        f"（{old_rate:.0%} → {summary[m]['top_rate']:.0%}，"
+                        f"阈值 +{args.drift_threshold:.0%}）")
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"  [提示] 读取基线失败：{exc}")
 
     print(f"\n{len(warnings)} 张图达到 {args.threshold:.0%} 胜率阈值"
           f"（耗时 {time.perf_counter() - t0:.0f}s）")
     for w in warnings:
         print("  [提示]", w)
+    for w in drift_bad:
+        print("  [漂移]", w)
     if args.write_baseline:
         import json
         payload = {
-            "version": 1,
+            "version": 2,
             "threshold": args.threshold,
             "seeds": args.seeds,
             "turns": args.turns,
@@ -128,8 +145,8 @@ def main() -> int:
             json.dump(payload, f, ensure_ascii=False, indent=1, sort_keys=True)
             f.write("\n")
         print(f"基线已写入 {args.write_baseline}")
-    if args.gate and warnings:
-        print("✗ --gate 失败：存在达到阈值的偏斜地图")
+    if args.gate and (warnings or drift_bad):
+        print("✗ --gate 失败：存在偏斜或漂移超阈值的地图")
         return 1
     return 0
 

@@ -137,7 +137,6 @@ def tile_move_cost(state: "GameState", unit: Unit, x: int, y: int,
         if prev is not None and t.elevation - prev.elevation > 400:
             base += 1.0
     return base
-    return base
 
 
 def step_cost(dx: int, dy: int) -> float:
@@ -185,7 +184,6 @@ def find_path(state: "GameState", unit: Unit, goal: tuple[int, int],
             step = fb.get((nx, ny), step)   # 保底格：用挤出去的代价
             ncost = cost + step * step_cost(dx, dy)
             if ncost > budget + 1e-6 and (nx, ny) not in fb:
-                continue
                 continue
             if ncost < best.get((nx, ny), 1e9):
                 best[(nx, ny)] = ncost
@@ -332,8 +330,11 @@ def field_to_goal(state: "GameState", unit: Unit, goal: tuple[int, int],
       ``limit`` 只是查询端的截断条件（见 :func:`path_cost_to`）。
       这样同一目标点 + 机动剖面只算一次，不会因为每个单位 ``mp*6+40``
       不同而把 key 撑爆（v3.5.8 实测 p95 137→299ms 的根因）。
-    * 缓存键 = ``(goal, movement_profile, tier, map_epoch)``；
-      地图世代变化只清理旧世代的条目（保留本世代工作集）。
+    * 缓存键 = ``(goal, movement_profile, tier, side, _move_epoch)``；
+      地图世代（工事）变化只清理旧世代的条目（保留本世代工作集）。
+      键必须含 ``side``：敌方工事对攻守双方是不同的通行代价（v3.6.1 H1）。
+    * 传入 ``limit`` 时按档位场截断返回；若调用方需要以 limit 为半径的完整场，
+      应传 ``limit=None`` 自取档位场——内部调用方只读起点成本。
     """
     if goal not in state.map.tiles:
         return {}
@@ -384,7 +385,8 @@ def _build_field(state: "GameState", unit: Unit, goal: tuple[int, int],
         if cache is None:
             cache = state._field_cache = {}
         epoch = int(getattr(state, "_move_epoch", state.map_epoch))
-        ck = (goal, movement_profile(unit), tier, epoch)
+        # side 必须进键：工事代价按 fort_owner 是否与本单位同阵营计算（H1）
+        ck = (goal, movement_profile(unit), tier, unit.side, epoch)
         if len(cache) > 32:
             for old_key in [k for k in cache if k[-1] != epoch]:
                 del cache[old_key]
@@ -431,7 +433,7 @@ def _build_field(state: "GameState", unit: Unit, goal: tuple[int, int],
     trav_cache = getattr(state, "_field_trav", None)
     if trav_cache is None:
         trav_cache = state._field_trav = {}
-    tkey = (movement_profile(unit), epoch)
+    tkey = (movement_profile(unit), unit.side, epoch)
     tv = trav_cache.get(tkey)
     if tv is None or len(tv[0]) != W * H:
         trav: list[float | None] = [None] * (W * H)

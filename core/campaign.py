@@ -342,7 +342,6 @@ def apply_carryover(state, carryover: list[dict], side: Side) -> list[str]:
     """
     if not carryover:
         return []
-    md = state.map
     added: list[str] = []
     # 本关该方已有的部署位置（作为落点参考）
     anchors = [(u.x, u.y) for u in state.units if u.side is side and u.alive]

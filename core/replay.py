@@ -7,8 +7,9 @@
 共用的唯一入口——玩家点「开火」和回放跑到「开火」，走的是同一行
 代码，不存在「回放版本的行为略有不同」这种偏差。
 
-回放文件是纯 JSON（想定路径 + 种子 + 命令列表），可以直接分享、
-存档、或嵌进攻报。
+回放文件（v4）是纯 JSON：想定（内嵌 + 指纹）+ 种子 + 命令流 +
+按回合分块（turns / turn_offsets / turn_hashes）与结果摘要，可直接分享、
+存档、或嵌进想定包。
 """
 from __future__ import annotations
 
@@ -23,7 +24,7 @@ from .commands import (
     CMD_FORTIFY, CMD_HOLD, CMD_JAM, CMD_MOVE, CMD_ORDER, CMD_PREPARE,
     CMD_PROFILE, CMD_RADAR, CMD_SELECT, CMD_SMOKE, Command, CommandLog,
 )
-from .enums import Side
+from .enums import Facility, Side
 from .rules import find_path
 from .version import GAME_VERSION, compat_note
 
@@ -150,7 +151,11 @@ def apply_command(state, cmd: Command) -> bool:
         return bool(state.fire_smoke(u, pos, w))
 
     if kind == CMD_HOLD:
-        # 待机：不改变任何状态，只消耗单位的本回合行动
+        # 待机：放弃本单位剩余机动点（与 ui/app.py:_standby 的实机行为一致）
+        u = _unit_by_uid(state, int(a.get("uid", 0)))
+        if u is None:
+            return False
+        u.mp = 0.0
         return True
 
     if kind == CMD_PROFILE:
@@ -205,12 +210,8 @@ def run_ai_turn(state) -> None:
     state.end_player_turn()
     if state.over:
         return
-    state.begin_ai_phase()
-    guard = 0
-    while state.ai_step() is not None:
-        guard += 1
-        if guard > 4000:      # 防御性上限：AI 不应死循环
-            break
+    from .sim import run_ai_phase
+    run_ai_phase(state)
     state.finish_ai_turn()
 
 
@@ -283,6 +284,16 @@ class ReplayFile:
         flat = [c for block in self.turns for c in block]
         if flat != list(self.commands):
             raise ReplayError("回放命令流与回合分块不一致，文件可能已损坏")
+        # v3.6.1 M4：turn_offsets 必须是各回合块在 commands 中的真实起始下标
+        expect = 0
+        if self.turns and not self.turn_offsets:
+            raise ReplayError("回放缺少 turn_offsets 起始下标")
+        for i, (block, off) in enumerate(zip(self.turns, self.turn_offsets), start=1):
+            if not isinstance(off, int) or isinstance(off, bool) or off != expect:
+                raise ReplayError(f"回放第 {i} 回合的 turn_offsets 偏移不一致，文件可能已损坏")
+            expect += len(block)
+        if expect != len(self.commands):
+            raise ReplayError("回放 turn_offsets 与命令总数不一致，文件可能已损坏")
 
     def to_dict(self) -> dict[str, Any]:
         if self.version >= 4 and not self.turns and self.commands:
@@ -604,6 +615,43 @@ def snapshot(state) -> dict[str, Any]:
             for u in state.units
         ],
         "casualties": {s.value: v for s, v in state.casualties.items()},
+        # v3.6.1 M7：回放一致性必须覆盖战场可变状态与全局状态，
+        # 否则工事/烟幕/天气/规则标记分叉会被漏掉。
+        "tiles": [
+            {
+                "x": t.x, "y": t.y,
+                "owner": t.owner.value,
+                "facility": t.facility.value,
+                "facility_hp": round(float(t.facility_hp), 2),
+                "smoke": int(t.smoke),
+                "objective": bool(t.objective),
+                "objective_name": t.objective_name,
+                "victory_points": int(t.victory_points),
+                "fort": int(t.fort),
+                "fort_owner": t.fort_owner.value,
+                "fort_progress": int(t.fort_progress),
+                "fort_build": int(t.fort_build),
+                "fort_rubble": bool(t.fort_rubble),
+            }
+            for t in state.map.iter_tiles()
+            if t.owner is not Side.NEUTRAL or t.smoke
+            or t.facility is not Facility.NONE
+            or t.facility_hp < t.facility_max_hp
+            or t.objective or t.fort > 0 or t.fort_owner is not Side.NEUTRAL
+            or t.fort_build > 0 or t.fort_rubble
+        ],
+        "env": _env_snapshot(state),
+        "rules_fired": [bool(getattr(r, "fired", False))
+                        for r in getattr(state, "rules", [])],
+        "rule_flags": {str(k): round(float(v), 4)
+                       for k, v in getattr(state, "rule_flags", {}).items()},
+        "sat": {
+            "recon": {s.value: sorted(state.sat_recon.get(s, ()))
+                      for s in (Side.BLUE, Side.RED)},
+            "track": {str(uid): lvl.value for uid, lvl in state.sat_track.items()},
+        },
+        "gps": {s.value: round(float(v), 4) for s, v in state.gps.items()},
+        "stats": {s.value: dict(v) for s, v in state.stats.items()},
         # 对局日志：教学提示（kind=tutorial）不参与比对——回放不跑教学系统，
         # 那类日志本就不该出现在回放里。
         "log": [e.text for e in state.log if e.kind != "tutorial"],
@@ -611,12 +659,32 @@ def snapshot(state) -> dict[str, Any]:
     }
 
 
+def _env_snapshot(state) -> dict[str, Any]:
+    """环境轨道的最小比对快照（天气/时段/风/固定天候）。"""
+    from .env import environment_for
+    env = environment_for(state)
+    track = getattr(state, "env_track", None)
+    fixed = getattr(track, "fixed", None)
+    return {
+        "weather": env.weather.value,
+        "time_of_day": env.time_of_day.value,
+        "wind_index": int(env.wind_index),
+        "wind_speed": int(env.wind_speed),
+        "mode": str(getattr(track, "mode", "") or ""),
+        "fixed": fixed.value if fixed is not None else None,
+    }
+
+
 def compare(a: dict[str, Any], b: dict[str, Any]) -> list[str]:
     """比对两份快照，返回差异描述列表（空 = 完全一致）。"""
     diffs: list[str] = []
-    for key in ("turn_count", "vp", "over", "winner", "casualties"):
+    for key in ("turn_count", "vp", "over", "winner", "casualties",
+                "tiles", "env", "rules_fired", "rule_flags", "sat", "gps", "stats"):
         if a.get(key) != b.get(key):
-            diffs.append(f"{key}: {a.get(key)} ≠ {b.get(key)}")
+            if key in ("tiles", "env", "sat", "rules_fired", "rule_flags"):
+                diffs.append(f"{key} 不一致")
+            else:
+                diffs.append(f"{key}: {a.get(key)} ≠ {b.get(key)}")
     ua = {u["uid"]: u for u in a.get("units", [])}
     ub = {u["uid"]: u for u in b.get("units", [])}
     if set(ua) != set(ub):

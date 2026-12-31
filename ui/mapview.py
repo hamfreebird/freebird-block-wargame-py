@@ -13,7 +13,8 @@ from core.enums import Detection, Domain, Facility, Side, Terrain, UnitClass
 from core.env import TimeOfDay, env_tint, environment_for
 from core.model import Tile, Unit, pos_epoch, tile_epoch
 from core import anim as anim_mod
-from core.icons import icon_bitmap
+from core.icons import icon_bitmap, unit_icon_bitmap
+from core.i18n import tr
 
 from . import theme as T
 
@@ -878,8 +879,11 @@ class MapView:
             pygame.draw.line(surf, col, (cx - s, cy), (cx + s, cy), 1)
             pygame.draw.line(surf, col, (cx, cy - s), (cx, cy + s), 1)
             if self.tile >= 20:
-                T.draw_text_center_x(surf, "射界" if fm.prepared else "标定",
-                                cx, cy - rad - 12, 11, col)
+                T.draw_text_center_x(
+                    surf,
+                    tr("ui.mapview.fire_mission_prepared") if fm.prepared
+                    else tr("ui.mapview.fire_mission_preparing"),
+                    cx, cy - rad - 12, 11, col)
 
     def _draw_supply_lines(self, surf: pygame.Surface) -> None:
         """补给线：从后勤枢纽到受补给的部队。
@@ -1282,7 +1286,9 @@ class MapView:
             strip = badge_size(body) + 3
             if body.height - strip >= 12:
                 icon_r = pygame.Rect(body.x, body.y, body.width, body.height - strip)
-        self.draw_class_icon(surf, icon_r, u.template.unit_class, icon_col)
+        override = self._unit_icon_override(u.template.id)
+        self.draw_class_icon(surf, icon_r, u.template.unit_class, icon_col,
+                             template_id=u.template.id, override_path=override)
         if cues:
             draw_class_badge(surf, body, u.template.unit_class,
                              T.mix(cols["text"], (255, 255, 255), 0.35), fill)
@@ -1312,13 +1318,32 @@ class MapView:
     # ------------------------------------------------------------------ #
     # 兵种图标（矢量绘制，烘焙后缓存为位图）
     # ------------------------------------------------------------------ #
+    def _unit_icon_override(self, template_id: str) -> str | None:
+        """模组 ``add_icon`` 注册到武器库的兵种专属图标路径（若有）。"""
+        st = getattr(self, "state", None)
+        try:
+            icons_map = st.scenario.armory.meta.get("mod_icons", {})
+            path = icons_map.get(str(template_id))
+            return str(path) if path else None
+        except Exception:
+            return None
+
     def draw_class_icon(self, surf: pygame.Surface, rect: pygame.Rect,
-                        cls: UnitClass, color) -> None:
+                        cls: UnitClass, color,
+                        template_id: str = "", override_path: str | None = None) -> None:
         """绘制兵种图标。
 
-        优先使用图标包提供的位图（core/icons.py）；没有位图时回退到内置
-        矢量图形。矢量图形会被烘焙成位图缓存——每个兵种 + 每个尺寸只画一次。
+        优先使用模组为单个兵种指定的图标（add_icon），其次图标包位图
+        （core/icons.py）；都没有时回退到内置矢量图形。矢量图形会被烘焙
+        成位图缓存——每个兵种 + 每个尺寸只画一次。
         """
+        if override_path:
+            icon = unit_icon_bitmap(template_id, override_path, color,
+                                    min(rect.width, rect.height))
+            if icon is not None:
+                surf.blit(icon, (rect.centerx - icon.get_width() // 2,
+                                 rect.centery - icon.get_height() // 2))
+                return
         icon = icon_bitmap(cls, color, min(rect.width, rect.height))
         if icon is not None:
             surf.blit(icon, (rect.centerx - icon.get_width() // 2,

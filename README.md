@@ -3,7 +3,7 @@
 <img src="assets/icon/icon_256.png" align="right" width="128" alt="方块兵棋图标">
 
 [![CI](https://github.com/hamfreebird/freebird-block-wargame-py/actions/workflows/ci.yml/badge.svg)](https://github.com/hamfreebird/freebird-block-wargame-py/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v3.6.0-blue)](https://github.com/hamfreebird/freebird-block-wargame-py/releases)
+[![Release](https://img.shields.io/badge/release-v3.6.1-blue)](https://github.com/hamfreebird/freebird-block-wargame-py/releases)
 [![Contributors](https://img.shields.io/badge/contributors-hamfreebird-orange)](https://github.com/hamfreebird)
 
 基于 **Python + pygame** 的回合制现代联合作战推演。地图为 n×n 方块战场，每格承载海拔、地形、
@@ -23,20 +23,18 @@
 
 ---
 
-> ## ⚠️ v3.6.0 破坏性更新已发布（2026-12）
+> ## ✅ v3.6.1 已发布（2026-12）· 第十二轮审计修复
 >
-> **v3.6.0 是破坏性更新。** 升级前请先备份 `saves/` 与 `mods/`。
+> **v3.6.1 是协议不变的质量更新**（存档 v7 / 回放 v4 / 模组 SDK 2.0 / 想定包 v3
+> 均保持不变）。修复了 v3.6.0 的 5 项高、13 项中、6 项低问题，包括距离场阵营缓存、
+> 存档天气轨道、回放待机命令、想定包落盘顺序、模组加载生命周期与 `--check` 模组检查；
+> 完整清单与验证记录见 [`AUDIT.md`](AUDIT.md) §8。
 >
-> - **存档**：v3.5.x 的存档会**自动迁移**到 v7（`5→6→7`）；迁移后的存档
->   不能再被 v3.5.x 读取。
-> - **回放**：v3.5.x 录制的回放（v3 及更早）**不能**在 v3.6 播放；需要观看
->   请保留 v3.5.11，或用 `tools/replay_v3_dump.py` 只读导出文本时间线。
-> - **模组**：SDK 升级到 **2.0.0**（manifest schema 2、事件对象钩子
->   `handler(ev)`、生命周期 `on_load`/`on_unload`）。1.x 模组拒绝加载并给出
->   迁移提示，详见 [`MIGRATION_v3.6.md`](MIGRATION_v3.6.md)。
-> - **想定包**：旧 `.bwscn` 仍可导入想定；包内嵌的旧回放不可播。
->
-> 完整迁移说明见 [`MIGRATION_v3.6.md`](MIGRATION_v3.6.md)。
+> **v3.6.0 是破坏性更新**（v3.5.x 用户升级前请先读
+> [`MIGRATION_v3.6.md`](MIGRATION_v3.6.md) 并备份 `saves/` 与 `mods/`）：
+> 存档自动迁移到 v7；v3 及更早回放停用（可用 v3.5.11 观看或用
+> `tools/replay_v3_dump.py` 只读导出）；模组 SDK 2.0（manifest schema 2、
+> `handler(ev)` 事件对象、`on_load`/`on_unload`）；旧 `.bwscn` 仍可导入想定。
 > 需要停留在旧协议的场景请使用 **v3.5.11**。
 
 ---
@@ -258,16 +256,17 @@ powershell packaging/build_windows.ps1   # 生成 Windows 安装包
 
 ---
 
-## 路线与计划
+## 审计与版本
 
-下一阶段计划见 [AUDIT.md](AUDIT.md)——**v3.6.0 已完成**，文档保留
-v3.6 → v3.7 的路线与验收记录。发布历史见 [ROADMAP_HISTORY.md](ROADMAP_HISTORY.md)，
+最新审计报告见 [AUDIT.md](AUDIT.md)——**第十二轮 · 基线 v3.6.0**（v3.6 协议与地基的
+实施验收、遗留问题台账与修复建议）。发布历史见 [ROADMAP_HISTORY.md](ROADMAP_HISTORY.md)，
 破坏性变更与迁移步骤见 [MIGRATION_v3.6.md](MIGRATION_v3.6.md)。
 
 > v3.6.0 为破坏性更新（存档迁移 / 回放与模组断代 / 想定包 v3）。
 
 已发布版本：
 
+- **v3.6.1**（已发布）—— 第十二轮审计修复：距离场阵营缓存 · 存档天气轨道/规则标记 · 回放待机与偏移校验 · 想定包落盘顺序与异常翻译 · 模组加载生命周期/依赖顺序/元数据图标 · `--check` 模组与警告汇总
 - **v3.6.0**（已发布）—— v3.6 协议与地基：存档 v7 自动迁移 · 回放 v4 · 模组 SDK 2.0 · 想定包 v3 · 距离场性能 · AI 跨海投送
 
 - **v1.5**（已发布）—— 同格共存机制 · 128×128 大型战役想定 · 美方兵种扩充
@@ -295,6 +294,7 @@ v3.6 → v3.7 的路线与验收记录。发布历史见 [ROADMAP_HISTORY.md](RO
 - **v3.5.8**（已发布）—— 第八轮审计 12 条实施：AI 空军返场 · 同格容量 · 目标估值折损 · 补给回撤 · 诱饵接线 · 术语与小数点
 - **v3.5.9**（已发布）—— 第九轮审计 25 条实施：中段反导可达 · 烟幕优先级 · 卫星过顶 · 回放指纹 · 示例模组 · 数据笔误
 - **v3.5.10**（已发布）—— 第十轮审计 16 条实施：diag 可复现 · 教学四步修复 · 缩略图命中 · 改键冲突 · LLM 等价性
+- **v3.5.11**（已发布）—— v3.5 系列终版：第十一轮审计 12 条实施（objective-none 闸门 · Release SHA256 · 训练场目标点校准 · 多图种子闸门）
 
 ---
 

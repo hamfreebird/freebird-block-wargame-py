@@ -280,8 +280,8 @@
    "facility": "port",
    "hp": 110,
    "owner": "BLUE",
-   "x": 8,
-   "y": 19
+   "x": 7,
+   "y": 22
   },
   {
    "facility": "airbase",
@@ -309,7 +309,7 @@
    "hp": 110,
    "owner": "RED",
    "x": 31,
-   "y": 21
+   "y": 24
   },
   {
    "facility": "airbase",

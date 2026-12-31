@@ -1,6 +1,7 @@
-# v3.6.0 迁移指南（破坏性更新）
+# v3.6.x 迁移指南（破坏性更新）
 
-> 适用版本：**v3.6.0**（2026-12）· 基线：v3.5.11
+> 适用版本：**v3.6.0 / v3.6.1**（2026-12）· 基线：v3.5.11
+> （v3.6.1 为协议不变的补丁版，v7 存档新增的可选字段缺失时按默认值读取）
 >
 > v3.6.0 是一次**破坏性更新**。升级前请先备份 `saves/` 与 `mods/`。
 > 本文说明四类旧数据的处置：**存档迁移**、**回放断代**、**模组 SDK 2.0 断代**、
@@ -46,7 +47,9 @@ v7 从平铺字段改为四个顶层分区：
     "salvo": 1, "rng": { /* 整份随机流状态 */ },
     "vp": {}, "gps": {}, "casualties": {}, "stats": {}, "vp_history": [],
     "units": [], "tiles": [], "missiles": [], "events": [],
-    "sat": {}, "rules_fired": [], "log_dropped": 0
+    "sat": {}, "rules_fired": [], "log_dropped": 0,
+    "env_track": { "seed": 0, "mode": "random", "fixed": null, "day_length": 6 },
+    "rule_flags": {}, "spectator": false
   },
   "log": [ {"turn": 12, "side": "BLUE", "text": "…", "kind": "combat"} ]
 }
@@ -99,10 +102,10 @@ python tools/test_save.py          # 含 v5/v6/v7 fixture 迁移与幂等断言
 }
 ```
 
-- `turns` / `turn_offsets` / `turn_hashes` 用于回放条按回合定位与尾部损坏定位；
-- 加载时校验回合哈希、分块与命令流一致性，损坏时指出「第 N 回合不匹配」；
-- `result` 摘要供回放列表预览；观战回放（`ai_vs_ai`）无命令流，
-  仍由「想定 + 种子」唯一决定。
+- `turns` / `turn_offsets` / `turn_hashes` 随文件保存，用于校验分块、偏移与
+  回合内容哈希（尾部损坏可指出「第 N 回合不匹配」）；回放列表显示 `result` 摘要，
+  当前播放器按命令下标跳转；
+- 观战回放（`ai_vs_ai`）无命令流，仍由「想定 + 种子」唯一决定。
 
 ### 3.2 旧回放
 

@@ -116,11 +116,16 @@ def migrate_save(data: dict[str, Any]) -> list[str]:
     # 再被当成 v5 迁移，把存档里已有的合法 rng 清成 None——同种子可重演
     # 在读档边界被静默破坏。若结构已是当前版本（含合法 rng），直接读取。
     if "version" not in data:
-        rng = data.get("rng")
-        if isinstance(rng, dict) and "internal" in rng:
+        # v7 结构已带 state 分区：直接按当前版本读取
+        if isinstance(data.get("state"), dict):
             data["version"] = SAVE_VERSION
             return []
-        raise SaveError("存档缺少版本号，且没有可识别的随机流字段")
+        rng = data.get("rng")
+        if isinstance(rng, dict) and "internal" in rng:
+            # 缺 version 的 v6 平铺档：按 v6 入口走 6→7 迁移（v3.6.1 M2）
+            data["version"] = 6
+        else:
+            raise SaveError("存档缺少版本号，且没有可识别的随机流字段")
     raw = data["version"]
     try:
         version = int(raw)
@@ -236,6 +241,39 @@ def _missile_dict(m: Missile) -> dict[str, Any]:
     }
 
 
+def _env_dict(state: GameState) -> dict[str, Any]:
+    track = getattr(state, "env_track", None)
+    if track is None:
+        return {}
+    fixed = getattr(track, "fixed", None)
+    return {
+        "seed": int(getattr(track, "seed", 0) or 0),
+        "mode": str(getattr(track, "mode", "random") or "random"),
+        "fixed": fixed.value if fixed is not None else None,
+        "day_length": int(getattr(track, "day_length", 0) or 0),
+    }
+
+
+def _restore_env(state: GameState, raw: Any) -> None:
+    """恢复天气轨道（v3.6.1 H2）。缺失时保留想定默认值（旧档兼容）。"""
+    if not isinstance(raw, dict) or not raw:
+        return
+    from .env import EnvironmentTrack, Weather
+    seed = int(raw.get("seed", 0) or 0)
+    mode = str(raw.get("mode", "random") or "random")
+    if mode not in ("random", "fixed", "cycle"):
+        raise SaveError(f"存档的环境轨道模式无效：{mode!r}")
+    fixed_raw = raw.get("fixed")
+    fixed = Weather(str(fixed_raw)) if fixed_raw else None
+    default_dl = getattr(getattr(state, "env_track", None), "day_length", 0) or 6
+    try:
+        day_length = int(raw.get("day_length", default_dl) or default_dl)
+    except (TypeError, ValueError):
+        raise SaveError(f"存档的环境轨道 day_length 无效：{raw.get('day_length')!r}") from None
+    state.env_track = EnvironmentTrack(seed=seed, mode=mode, fixed=fixed,
+                                       day_length=max(1, day_length))
+
+
 def _meta_from_state(state: GameState) -> dict[str, Any]:
     scenario = str(getattr(state, "scenario_path", "") or "")
     return {
@@ -298,6 +336,12 @@ def game_to_dict(state: GameState) -> dict[str, Any]:
             "rules_fired": [bool(getattr(r, "fired", False))
                             for r in getattr(state, "rules", [])],
             "log_dropped": dropped,
+            # v3.6.1 H2：天气轨道 / 规则标记 / 观战标记必须随存档保存，
+            # 否则读档后退回想定初始天气，与回放和原局分叉。
+            "env_track": _env_dict(state),
+            "rule_flags": {str(k): float(v)
+                           for k, v in getattr(state, "rule_flags", {}).items()},
+            "spectator": bool(getattr(state, "spectator", False)),
         },
         "log": [{"turn": e.turn, "side": e.side.value if e.side else None,
                  "text": e.text, "kind": e.kind} for e in tail],
@@ -388,9 +432,19 @@ def _restore_game(data: dict[str, Any], default_armory: str) -> GameState:
     side = Side(state_data.get("player_side", "BLUE"))
     # 先用存档里的种子建流（v6 起有）；没有就取新种子——下一步 setstate
     # 会用完整状态覆盖它，这里只是避免中间步骤跑在一条无关的流上。
-    state = GameState(scenario, side, seed=_seed_from_save(data))
+    state = GameState(scenario, side, seed=_seed_from_save(state_data))
     state.scenario_path = scenario_path
     state.armory_path = armory_path
+    # v3.6.1 H2：天气轨道 / 规则标记 / 观战标记（旧档缺省保留想定默认值）
+    _restore_env(state, state_data.get("env_track"))
+    _rf = state_data.get("rule_flags")
+    if isinstance(_rf, dict):
+        for _k, _v in _rf.items():
+            try:
+                state.rule_flags[str(_k)] = float(_v)
+            except (TypeError, ValueError):
+                continue
+    state.spectator = bool(state_data.get("spectator", False))
     # 旧档升级说明：界面读它提示玩家「这局是从哪一版升上来的、缺了什么」
     state.load_notes = list(notes)
 
@@ -406,9 +460,11 @@ def _restore_game(data: dict[str, Any], default_armory: str) -> GameState:
     # 1) 单位
     units: list[Unit] = []
     max_uid = 0
+    skipped_units = 0
     for d in state_data.get("units", []):
         tid = d.get("template")
         if tid not in scenario.armory.templates:
+            skipped_units += 1
             continue
         tpl = scenario.armory.templates[tid]
         u = Unit(template=tpl, side=Side(d.get("side", "BLUE")),
@@ -468,6 +524,10 @@ def _restore_game(data: dict[str, Any], default_armory: str) -> GameState:
             )
         units.append(u)
     state.units = units
+    if skipped_units:
+        # v3.6.1 L5：静默少兵比报错更难排查，至少留下迁移说明并被写进战报
+        notes.append(f"存档中有 {skipped_units} 个单位因兵种模板缺失被跳过")
+        state.load_notes = list(notes)
     ensure_uid_above(max_uid)
     # 恢复对局内 uid 分配器——读档后新增的增援单位不能与存档里的撞号
     if hasattr(state, "_uid_next"):
@@ -637,7 +697,9 @@ def list_slots(root: str) -> list[dict]:
         try:
             with open(p, "r", encoding="utf-8") as f:
                 data = json.load(f)
-            # v7：槽位信息直接读 meta，不必载入整档
+            if not isinstance(data, dict):
+                raise ValueError("存档顶层不是对象")
+            # v7：槽位信息取 meta（仍读取整档 JSON，但不必重建想定/单位）
             meta = data.get("meta") if isinstance(data.get("meta"), dict) else {}
             sd = data.get("state") if isinstance(data.get("state"), dict) else data
             out.append({
@@ -649,7 +711,13 @@ def list_slots(root: str) -> list[dict]:
                 "mtime": os.path.getmtime(p),
             })
         except Exception:
-            out.append({"slot": i, "exists": False, "path": p})
+            # v3.6.1 L2：损坏的槽位不能伪装成空槽（否则玩家会直接覆盖掉）
+            try:
+                mtime = os.path.getmtime(p)
+            except OSError:
+                mtime = 0.0
+            out.append({"slot": i, "exists": True, "corrupt": True,
+                        "path": p, "mtime": mtime})
     return out
 
 

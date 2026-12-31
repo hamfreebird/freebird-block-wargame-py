@@ -208,6 +208,78 @@ def main() -> int:
         check(len(st2._field_cache) > before,
               "不同机动档案分开缓存（陆地与海军不共用距离场）")
 
+    # v3.6.1 H1：距离场与参考 Dijkstra 逐格对照（含红/蓝工事归属与查询顺序）
+    print("--- 距离场阵营隔离（参考 Dijkstra） ---")
+    import heapq
+    from core.model import Unit
+    from core import pathfind as pf
+    from core.enums import Terrain
+
+    def _reference_cost(state, unit, goal):
+        best = {goal: 0.0}
+        pq = [(0.0, goal)]
+        while pq:
+            cost, cur = heapq.heappop(pq)
+            if cost > best.get(cur, 1e9):
+                continue
+            if cur == (unit.x, unit.y):
+                return cost
+            cx, cy = cur
+            for dx, dy in pf.NEIGHBORS_8:
+                nx, ny = cx + dx, cy + dy
+                if not state.map.in_bounds(nx, ny):
+                    continue
+                step = pf.tile_move_cost(state, unit, nx, ny, cur,
+                                         block_friendly=False, ignore_units=True)
+                if step is None:
+                    continue
+                nc = cost + step * pf.step_cost(dx, dy)
+                if nc < best.get((nx, ny), 1e9):
+                    best[(nx, ny)] = nc
+                    heapq.heappush(pq, (nc, (nx, ny)))
+        return None
+
+    def _fort_case():
+        st_f = _load("training_ground")
+        blue = next(u for u in st_f.units
+                    if u.side is Side.BLUE and u.domain is Domain.LAND)
+        bx, by = blue.x, blue.y
+        fort = (bx, by - 1)
+        goal = (bx, by - 3)
+        t_goal = st_f.map.at(*goal)
+        assert t_goal is not None and t_goal.terrain is not Terrain.WATER
+        tf = st_f.map.at(*fort)
+        tf.fort = 3
+        tf.fort_owner = Side.RED
+        st_f._move_epoch += 1
+        st_f._field_cache.clear()
+        if hasattr(st_f, "_field_trav"):
+            st_f._field_trav.clear()
+        red = Unit(template=blue.template, side=Side.RED, x=bx, y=by)
+        return st_f, blue, red, goal
+
+    st_a, blue_a, red_a, goal = _fort_case()
+    red_ref = _reference_cost(st_a, red_a, goal)
+    blue_ref = _reference_cost(st_a, blue_a, goal)
+    # 先蓝后红：红方不能因为蓝方先算过就被收“敌方工事”费
+    pf.field_to_goal(st_a, blue_a, goal, ignore_units=True)
+    red_got = pf.field_to_goal(st_a, red_a, goal, ignore_units=True).get((red_a.x, red_a.y))
+    check(red_got is not None and abs(red_got - red_ref) < 1e-6,
+          f"红方先被查询后仍按己方工事计费（参考 {red_ref:.3f} / 实得 {red_got}）")
+
+    st_b, blue_b, red_b, goal = _fort_case()
+    blue_ref_b = _reference_cost(st_b, blue_b, goal)
+    red_ref_b = _reference_cost(st_b, red_b, goal)
+    # 先红后蓝：蓝方仍要按“敌人工事”计费
+    pf.field_to_goal(st_b, red_b, goal, ignore_units=True)
+    blue_got = pf.field_to_goal(st_b, blue_b, goal, ignore_units=True).get((blue_b.x, blue_b.y))
+    check(blue_ref_b is not None and abs(blue_ref_b - blue_ref) < 1e-6,
+          "同一场景蓝方参考成本与反向查询一致")
+    check(blue_got is not None and abs(blue_got - blue_ref_b) < 1e-6,
+          f"蓝方按敌人工事计费（参考 {blue_ref_b:.3f} / 实得 {blue_got}）")
+    check(abs(blue_ref_b - red_ref) > 0.1,
+          f"敌/己工事参考成本确实不同（蓝 {blue_ref_b:.3f} / 红 {red_ref:.3f}）")
+
     pygame.quit()
     if FAILS:
         print(f"\nAI 战术库自检失败 {len(FAILS)} 项：{FAILS}")

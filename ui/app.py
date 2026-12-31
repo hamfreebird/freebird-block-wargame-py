@@ -1104,10 +1104,14 @@ class App:
             self._scan_scenarios()
             extra = (tr("ui.st.package_extra_templates_fmt") % (len(res.added_templates),)
                      if res.added_templates else "")
-            self.set_status(
-                tr("ui.st.package_imported_fmt") % (
-                    os.path.basename(path), len(res.added_maps),
-                    res.manifest.name, extra), 6)
+            msg = tr("ui.st.package_imported_fmt") % (
+                os.path.basename(path), len(res.added_maps),
+                res.manifest.name, extra)
+            # v3.6.1 M6：版本兼容 / 覆盖同名想定 / 旧回放不可播等提示必须让玩家看见
+            notes = [str(n) for n in getattr(res, "notes", []) if n]
+            if notes:
+                msg += " · " + "；".join(notes[:2])
+            self.set_status(msg, 8)
         except _pkg.PackageError as exc:
             self.set_status(tr("ui.st.import_failed_fmt") % (exc,), 5)
 
@@ -1822,6 +1826,8 @@ class App:
         if st.load_notes:
             # 旧档升级必须让人看见——「随机流断了」这件事悄无声息才是最糟的
             msg += " · " + st.load_notes[0]
+            if len(st.load_notes) > 1:
+                msg += tr("ui.st.load_notes_more_fmt") % (len(st.load_notes) - 1)
             self.set_status(msg, 8)
         else:
             self.set_status(msg)
@@ -3312,7 +3318,11 @@ class App:
             pygame.draw.rect(s, T.BORDER, row, 1, border_radius=3)
             T.draw_text(s, tr("ui.slot_fmt") % (info['slot'],), (row.x + T.m(12), row.y + T.m(8)),
                         T.FS_LABEL, T.TEXT, bold=True)
-            if info.get("exists"):
+            corrupt = bool(info.get("corrupt"))
+            if info.get("exists") and corrupt:
+                T.draw_text(s, tr("ui.slot_corrupt"), (row.x + T.m(12), row.y + T.m(30)),
+                            T.FS_SMALL, T.RED)
+            elif info.get("exists"):
                 ts = time.strftime("%m-%d %H:%M", time.localtime(info.get("mtime", 0)))
                 sc_name = os.path.splitext(info.get("scenario", ""))[0]
                 line = (tr("ui.turn_line_fmt") % (info.get('turn', 0), sc_name,)
@@ -3328,7 +3338,8 @@ class App:
             b_load = pygame.Rect(row.right - T.m(84), row.y + T.m(10), T.m(72), T.m(30))
             for b, label, act, enabled in (
                     (b_save, tr("ui.sys.save"), "save", True),
-                    (b_load, tr("ui.sys.load"), "load", info.get("exists", False))):
+                    (b_load, tr("ui.sys.load"), "load",
+                     info.get("exists", False) and not corrupt)):
                 hover = b.collidepoint(self.mouse) and enabled
                 if not enabled:
                     _fill = T.PANEL_SUNK
@@ -3685,8 +3696,14 @@ class App:
         icon_r = pygame.Rect(r.x + T.m(10), r.y + T.m(12), icon_side, icon_side)
         pygame.draw.rect(s, T.SIDE_COLORS[u.side]["fill"], icon_r, border_radius=3)
         pygame.draw.rect(s, T.side_color(u.side), icon_r, 1, border_radius=3)
+        override = None
+        try:
+            override = self.state.scenario.armory.meta.get("mod_icons", {}).get(u.template.id)
+        except Exception:
+            override = None
         self.mapview.draw_class_icon(s, icon_r.inflate(-T.m(8), -T.m(8)), u.template.unit_class,
-                                     T.side_color(u.side, "text"))
+                                     T.side_color(u.side, "text"),
+                                     template_id=u.template.id, override_path=override)
         text_x = r.x + T.m(64)
         trail = r.width - T.m(76)       # 右侧还给「机动 / 出击 / 状态」三行
         T.draw_text(s, T.ellipsize(u.name, 14, trail - T.m(8), bold=True),
@@ -4717,6 +4734,12 @@ class App:
                 self.draw()
         finally:
             self._save_config_quietly()
+            # v3.6.1 H5：模组 on_unload 生命周期在正常/异常退出路径都要触发
+            try:
+                if getattr(self, "mods", None) is not None:
+                    self.mods.unload_all()
+            except Exception:
+                pass
             if self.commander is not None:
                 self.commander.stop()
             pygame.quit()

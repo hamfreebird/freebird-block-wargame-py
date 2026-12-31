@@ -1,5 +1,4 @@
 """开发期回归脚本：双 AI 推演并输出诊断信息。"""
-import random
 import sys
 
 
@@ -15,7 +14,6 @@ for _stream in (sys.stdout, sys.stderr):
 sys.path.insert(0, ".")
 
 from core.ai import AIPlanner
-from core.engine import GameState
 from core.enums import Side
 from core.loader import load_scenario
 
@@ -32,25 +30,9 @@ def play(st, side):
 
 
 def run(map_name, turns=16, seed=1234):
-    random.seed(seed)
     sc = load_scenario(f"data/maps/{map_name}.json", "data/units/armory.json")
-    # 种子必须传给 GameState——对局随机流由它持有（core/rng.py）。
-    # 只调 random.seed() 是不够的：v2.0 之后规则层的随机判定都走
-    # GameRng，同种子重跑会得到不同结果，平衡回归测量也就不可信。
-    st = GameState(sc, Side.BLUE, seed=seed)
-    for _ in range(turns):
-        if st.over:
-            break
-        st.phase = "player"
-        play(st, Side.BLUE)
-        st.resolve_missiles()
-        st.refresh_detection()
-        st.phase = "ai"
-        play(st, Side.RED)
-        st.resolve_missiles()
-        st.refresh_detection()
-        st._advance_turn()
-    return st
+    from core.sim import run_match
+    return run_match(sc, seed=seed, turns=turns)
 
 
 if __name__ == "__main__":

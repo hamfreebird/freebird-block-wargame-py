@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import os
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import pygame
 
@@ -35,6 +35,9 @@ class ReplayItem:
     kind: str = "match"
     #: 回放是否内嵌了想定（换机器也能放）
     self_contained: bool = False
+    #: v4：回合数与结果摘要（v3.6.1 M4：回放列表终于消费 result）
+    turns: int = 0
+    result: dict = field(default_factory=dict)
 
     @property
     def readable(self) -> bool:
@@ -66,6 +69,8 @@ def scan_replays(directory: str) -> list[ReplayItem]:
             item.commands = len(rf.commands)
             item.kind = rf.kind
             item.self_contained = rf.scenario_data is not None
+            item.turns = len(rf.turns)
+            item.result = dict(rf.result or {})
         except Exception as exc:
             item.error = str(exc)
         items.append(item)
@@ -151,7 +156,7 @@ class ReplayDialog:
             return
         item = self.items[self.index]
         if not item.readable:
-            self.message = f"该回放无法读取：{item.error}"
+            self.message = tr("ui.replay_dlg.unreadable_fmt") % item.error
             self.message_color = T.RED
             return
         if self.on_play:
@@ -216,13 +221,21 @@ class ReplayDialog:
                             (row.x + 10, row.y + 4), 12, name_col, bold=active)
                 if item.readable:
                     # 观战回放没有命令流，写成「0 条操作」会让人以为文件坏了
-                    detail = ("AI 对战 · 种子" if item.kind == "ai_vs_ai"
-                              else f"{item.commands} 条操作 · 种子")
-                    sub = f"{item.scenario or '未知想定'} · {detail} {item.seed}"
+                    detail = (tr("ui.replay_dlg.ai_detail") if item.kind == "ai_vs_ai"
+                              else tr("ui.replay_dlg.match_detail_fmt") % item.commands)
+                    sub = tr("ui.replay_dlg.sub_fmt") % (
+                        item.scenario or tr("ui.replay_dlg.unknown_scenario"),
+                        detail, item.seed)
                     if item.self_contained:
-                        sub += " · 含想定"
+                        sub += tr("ui.replay_dlg.self_contained_suffix")
+                    res = item.result or {}
+                    winner = res.get("winner")
+                    vp = res.get("vp") or [0, 0]
+                    if winner in ("BLUE", "RED") and isinstance(vp, list) and len(vp) >= 2:
+                        wl = tr("ui.side_blue") if winner == "BLUE" else tr("ui.side_red")
+                        sub += tr("ui.replay_dlg.result_fmt") % (wl, vp[0], vp[1])
                 else:
-                    sub = f"无法读取：{item.error[:30]}"
+                    sub = tr("ui.replay_dlg.unreadable_row_fmt") % item.error[:42]
                 T.draw_text(s, sub, (row.x + 10, row.y + 22), 11,
                             T.TEXT_DIM if item.readable else T.RED)
                 T.draw_text(s, item.mtime, (row.right - 10, row.y + 12), 11,
@@ -232,8 +245,8 @@ class ReplayDialog:
         by = r.bottom - self.FOOTER_H + 8
         self._btn_play = pygame.Rect(r.right - 16 - 130, by, 130, 32)
         self._btn_close = pygame.Rect(r.x + 16, by, 96, 32)
-        for b, text, primary in ((self._btn_play, "播放", True),
-                                 (self._btn_close, "取消 [Esc]", False)):
+        for b, text, primary in ((self._btn_play, tr("ui.replay_dlg.play"), True),
+                                 (self._btn_close, tr("ui.replay_dlg.cancel"), False)):
             hover = b.collidepoint(pygame.mouse.get_pos())
             if primary:
                 fill = T.mix(T.PANEL, T.CYAN, 0.28 if hover else 0.18)

@@ -106,11 +106,10 @@ jobs:
 
             现代战争方块兵棋，Python + pygame 实现。
 
-            > ⚠️ **v3.6.0 是破坏性更新**：存档自动迁移到 v7；回放 v3 及更早断代
-            > （可用 v3.5.11 观看或用 `tools/replay_v3_dump.py` 导出）；模组 SDK 升到
-            > 2.0.0（manifest schema 2、事件对象钩子 `handler(ev)`）；想定包 v3。
-            > 升级前请备份 `saves/` 与 `mods/`。完整迁移步骤见仓库
-            > `MIGRATION_v3.6.md`。
+            > 从 v3.5.x 升级请先阅读 `MIGRATION_v3.6.md`：v3.6.0 起为破坏性更新
+            > （存档自动迁移到 v7；回放 v3 及更早断代；模组 SDK 2.0；想定包 v3）。
+            > 升级前请备份 `saves/` 与 `mods/`。各版本变化见仓库 `AUDIT.md` 与
+            > `ROADMAP_HISTORY.md`。
 
             | 附件 | 平台 | 说明 |
             |---|---|---|

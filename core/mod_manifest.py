@@ -156,6 +156,10 @@ def version_matches(version: str, spec: str) -> bool:
             elif base[1] > 0:
                 if v[0] != 0 or v[1] != base[1]:
                     return False
+            else:
+                # ^0.0.x：语义上等价于 ==0.0.x（v3.6.1 M12：此前无上界）
+                if v != base:
+                    return False
         elif part.startswith("~"):
             base = parse_version(part[1:])
             if v < base:
@@ -163,7 +167,12 @@ def version_matches(version: str, spec: str) -> bool:
             if v[0] != base[0] or v[1] != base[1]:
                 return False
         else:
-            target = part[2:] if part.startswith("==") else part
+            if part.startswith("=="):
+                target = part[2:]
+            elif part.startswith("="):
+                target = part[1:]
+            else:
+                target = part
             if v != parse_version(target):
                 return False
     return True

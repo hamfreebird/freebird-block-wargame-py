@@ -12,7 +12,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import os
 import sys
 
 
@@ -41,6 +40,7 @@ def check_data() -> int:
     """校验全部想定与武器库，输出可读报告。"""
     from core.validate import validate_scenario
     total_errors = 0
+    level_counts = {"error": 0, "warn": 0, "info": 0}
     try:
         paths = list_maps(MAP_DIR)
         if not paths:
@@ -68,10 +68,11 @@ def check_data() -> int:
             # 质量校验
             rep = validate_scenario(sc)
             for issue in rep.issues:
-                prefix = {"error": "[错误]", "warn": "[提示]", "info": "[信息]"}.get(
+                prefix = {"error": "[错误]", "warn": "[警告]", "info": "[信息]"}.get(
                     issue.level, "[信息]")
                 loc = f" @{issue.where}" if issue.where else ""
                 print(f"  {prefix} {issue.code}{loc} {issue.message}")
+                level_counts[issue.level] = level_counts.get(issue.level, 0) + 1
             total_errors += len(rep.errors)
         armory = load_scenario(paths[0], ARMORY).armory
         print(f"[OK] 武器库: {len(armory.templates)} 兵种 / "
@@ -84,6 +85,8 @@ def check_data() -> int:
     except LoadError as exc:
         print(f"[错误] {exc}")
         return 1
+    print(f"\n数据校验：{level_counts['error']} 错误 / {level_counts['warn']} 警告 / "
+          f"{level_counts['info']} 信息")
     if total_errors:
         print(f"\n合计 {total_errors} 个错误")
         # K9（第九轮）：SDK.md 写着 --check 会校验模组注册，但此前完全没做，
@@ -95,22 +98,21 @@ def check_data() -> int:
 
 
 def _check_mods() -> None:
-    """加载 mods/ 并打印注册结果（K9）。"""
+    """加载全部模组目录并打印注册结果（K9 / v3.6.1 M1）。
+
+    与游戏本体一致走 ``core.mods.load_all()``（用户目录 mods/ + 安装目录
+    data/mods/），不再使用不存在的 ``ModRegistry.load_all``。
+    """
     try:
-        from core.mods import ModRegistry
-        from core.paths import data_root
-        import os as _os
-        mod_dir = _os.path.join(data_root(), "mods")
-        if not _os.path.isdir(mod_dir) or not _os.listdir(mod_dir):
+        from core import mods as _mods
+        reg = _mods.load_all()
+        if not reg.mods and not reg.errors:
             return
-        reg = ModRegistry()
-        reg.load_all(mod_dir)
-        print(f"\n模组：已加载 {len(reg.mods)} 个")
-        for e in reg.errors[:10]:
-            print(f"  [模组错误] {e}")
+        print(f"\n模组：已加载 {len(reg.mods)} 个（成功 {reg.ok_count} 个）")
+        for line in _mods.mod_report(reg):
+            print(f"  {line}")
     except Exception as exc:          # 模组问题不应让 --check 崩
         print(f"  [模组检查失败] {exc}")
-
 
 def audit_armory(armory) -> list[str]:
     """武器库静态审查：抓出「永远打不到相邻格」之类的数据陷阱。"""
@@ -170,38 +172,12 @@ def _resolve_map(selector: str) -> str:
 
 def run_sim(turns: int, map_selector: str = "0") -> int:
     """无界面双 AI 推演，用于平衡性测试与回归验证。"""
-    from core.ai import AIPlanner
-    from core.engine import GameState
+    from core.sim import run_match
 
-    # v3.4.2：seed 必须传给 GameState。原先全局 random.seed(1234) 是死代码——
-    # 引擎随机全走 state.rng（SystemRandom 取熵），导致同命令两次推演结果不同，
-    # 而 docstring 承诺的是「平衡性测试与回归验证」，两者都需要可复现。
+    # v3.4.2：seed 必须传给 GameState；v3.6.1：统一走 core.sim.run_match，
+    # 与实机共用 end_player_turn / begin_ai_phase / finish_ai_turn。
     sc = load_scenario(_resolve_map(map_selector), ARMORY)
-    st = GameState(sc, Side.BLUE, seed=1234)
-
-    def play(side: Side) -> None:
-        planner = AIPlanner(st, side)
-        guard = 0
-        while planner.pending() and guard < 800 and not st.over:
-            guard += 1
-            act = planner.step(st)
-            if act is None:
-                break
-            # 与实机 AI 相位共用同一动作分发，避免推演结果失真
-            st.apply_ai_action(act)
-
-    for _ in range(turns):
-        if st.over:
-            break
-        st.phase = "player"
-        play(Side.BLUE)
-        st.resolve_missiles()
-        st.refresh_detection()
-        st.phase = "ai"
-        play(Side.RED)
-        st.resolve_missiles()
-        st.refresh_detection()
-        st._advance_turn()
+    st = run_match(sc, seed=1234, turns=turns)
 
     print(f"推演 {st.turn_count - 1} 回合｜{sc.map.name}")
     print(f"  存活：蓝 {len(st.units_of(Side.BLUE))} / 红 {len(st.units_of(Side.RED))}")

@@ -1,11 +1,11 @@
 # 方块兵棋 · 扩展开发手册（SDK API 参考）
 
-> 适用版本：**v3.6.0**（v3.6 协议与地基）
+> 适用版本：**v3.6.1**（v3.6 协议与地基 + 第十二轮审计修复）
 >
-> **v3.6.0 是破坏性更新**：SDK 升级到 2.0.0（manifest schema 2、事件对象钩子
-> `handler(ev)`、生命周期 `on_load`/`on_unload`、注册 API 返回 id 与严格校验）；
-> 存档 v7、回放 v4（v3 断代）、想定包 v3。系统迁移步骤见
-> [`MIGRATION_v3.6.md`](MIGRATION_v3.6.md)。 ｜ SDK API 版本：**`core.mods.API_VERSION` = 2.0.0**
+> **v3.6.0 是破坏性更新**（v3.6.1 为其补丁版，协议不变）：SDK 升级到 2.0.0
+> （manifest schema 2、事件对象钩子 `handler(ev)`、生命周期 `on_load`/`on_unload`、
+> 注册 API 返回 id 与严格校验）；存档 v7、回放 v4（v3 断代）、想定包 v3。
+> 系统迁移步骤见 [`MIGRATION_v3.6.md`](MIGRATION_v3.6.md)。 ｜ SDK API 版本：**`core.mods.API_VERSION` = 2.0.0**
 >
 > 本文面向三类读者：**想定作者**（只写 JSON）、**模组作者**（写 Python）、
 > **引擎改造者**（改核心代码）。三条路线的稳定性承诺不同，见 §1.2。
@@ -104,7 +104,7 @@
 
 | 常量 | 当前值 | 管什么 | 升级时的行为 |
 |---|---|---|---|
-| `core.version.GAME_VERSION` | `3.6.0` | 程序版本 | 提示「文件由更新/更早版本制作」 |
+| `core.version.GAME_VERSION` | `3.6.1` | 程序版本 | 提示「文件由更新/更早版本制作」 |
 | `core.mods.API_VERSION` | `2.0.0` | 模组 SDK 接口 | 范围不匹配 / 1.x → 拒绝加载并提示迁移 |
 | `core.mod_manifest.MANIFEST_SCHEMA` | `2` | `mod.json` 结构 | schema 1 → 拒绝并给迁移指引 |
 | `core.pkg.PACKAGE_VERSION` | `3` | 想定包 `.bwscn` | 高于程序支持 → 拒绝导入；v2 可读想定 |
@@ -487,6 +487,7 @@ engineer, heli, attack_heli, transport, amphib。
 | `weather_is` | 当前天候是 | `text` |
 | `time_of_day_is` | 当前时段是 | `text` |
 | `victory_points_lead` | 某方胜负点领先 ≥ N | `side` `count` |
+| `flag_at_least` | 规则标记（`set_flag`）达到阈值 | `text` `value` |
 | `all` / `any` / `not` | 组合器，子条件放 `conditions` 数组 | `conditions` |
 
 > 规则里写的条件类型不在上表内会**报错并指出可选值**——这是有意的：
@@ -596,12 +597,12 @@ def on_unload(api):
 | `add_sensor(data)` | 注册传感器，字段同 §2.3 | 注册 id（`str`） |
 | `add_unit(data)` | 注册兵种，字段同 §2.4 | 注册 id（`str`） |
 | `add_mount(data)` | 注册挂载预设（武器 + 备弹组合） | 注册 id（`str`） |
-| `add_icon(unit_id, path)` | 为兵种指定图标（相对模组目录，PNG/SVG） | `None` |
+| `add_icon(unit_id, path)` | 为兵种指定图标（相对模组目录的 PNG/SVG；地图与单位卡片优先使用，登记到 `armory.meta["mod_icons"]`） | `None` |
 | `add_localization(lang, entries)` | 注入词条（§5.5） | `None` |
-| `set_metadata(key, value)` | 自定义元数据，供其它模组查询 | `None` |
+| `set_metadata(key, value)` | 自定义元数据（`ModRegistry.metadata()` / `armory.meta["mod_metadata"]` 可查） | `None` |
 | `require(mod_id, spec)` | 声明依赖（也可写在 `mod.json`） | `None` |
 | `on(event, fn)` | 订阅规则钩子（§5.4） | `None` |
-| `log(message)` | 加载期输出一条信息 | `None` |
+| `log(message)` | 加载期输出一条信息（进入 `mod_report` / `--check` 输出） | `None` |
 
 **2.0 严格注册契约**：
 
@@ -694,7 +695,8 @@ def register(api):
 
 规则：
 
-* 键随便起，但**不能覆盖游戏本体的键**（会被拒绝）——推荐用 `模组id.` 前缀；
+* 键必须以 `模组id.`（或 `mod.`）为前缀，否则会被拒绝并记入错误；
+  这样也保证不会覆盖游戏本体的键；
 * 词条在**本地化初始化之前**注入，所以模组词条当天生效；
 * 某语言缺失时按回退链降级（具体语言 → 中文 → 键名）。
 
@@ -912,8 +914,9 @@ print(res.notes)                                  # 版本差异 / 覆盖提示
 
 观战回放（`kind` 为 `ai_vs_ai`）不含命令流，只有种子：整局由种子唯一决定。
 
-v4 的回放条按 `turns` / `turn_offsets` 定位回合，尾部损坏由 `turn_hashes`
-指出具体回合；v3 及更早格式在 v3.6 断代，加载时给可读 `ReplayError`。
+`turns` / `turn_offsets` / `turn_hashes` 随文件保存，加载时用于校验分块、
+偏移与内容哈希（尾部损坏可指出具体回合）；回放列表显示 `result` 摘要；
+当前播放器按命令下标跳转。v3 及更早格式在 v3.6 断代，加载时给可读 `ReplayError`。
 
 ---
 

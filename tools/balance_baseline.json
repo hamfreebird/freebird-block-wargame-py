@@ -1,48 +1,56 @@
 {
  "maps": {
   "steppe_thunder": {
-   "blue": 6,
-   "draw": 2,
-   "fire": 1320,
+   "blue": 5,
+   "draw": 3,
+   "draw_rate": 0.15,
+   "fire": 1404,
    "red": 12,
    "seeds": 20,
    "top_rate": 0.6,
    "top_side": "R",
-   "turns": 20
+   "turns_played": 16,
+   "turns_requested": 20
   },
   "strait_confrontation": {
-   "blue": 13,
+   "blue": 4,
    "draw": 0,
-   "fire": 264,
-   "red": 7,
+   "draw_rate": 0.0,
+   "fire": 561,
+   "red": 16,
    "seeds": 20,
-   "top_rate": 0.65,
-   "top_side": "B",
-   "turns": 20
+   "top_rate": 0.8,
+   "top_side": "R",
+   "turns_played": 20,
+   "turns_requested": 20
   },
   "strait_shield": {
    "blue": 5,
    "draw": 3,
-   "fire": 461,
+   "draw_rate": 0.15,
+   "fire": 460,
    "red": 12,
    "seeds": 20,
    "top_rate": 0.6,
    "top_side": "R",
-   "turns": 20
+   "turns_played": 18,
+   "turns_requested": 20
   },
   "training_ground": {
    "blue": 11,
    "draw": 0,
+   "draw_rate": 0.0,
    "fire": 691,
    "red": 9,
    "seeds": 20,
    "top_rate": 0.55,
    "top_side": "B",
-   "turns": 20
+   "turns_played": 8,
+   "turns_requested": 20
   }
  },
  "seeds": 20,
  "threshold": 0.85,
  "turns": 20,
- "version": 1
+ "version": 2
 }

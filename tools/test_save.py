@@ -305,6 +305,65 @@ def main() -> int:
         check(st_v6.rng.getstate() == raw_v6["rng"], "v6 fixture 迁移后 rng 逐位一致")
         check(any("v6" in n for n in st_v6.load_notes), "v6 fixture 带迁移说明")
 
+    # v3.6.1 H2：天气轨道 / 规则标记 / 观战标记往返
+    from core.env import Weather, environment_for
+    stw = GameState(scenario, Side.BLUE, seed=11)
+    stw.scenario_path = scenario_path
+    stw.armory_path = ARMORY
+    stw.env_track.mode = "fixed"
+    stw.env_track.fixed = Weather.FOG
+    stw.rule_flags["crit"] = 2.0
+    stw.spectator = True
+    pw = os.path.join(tmpdir, "env.json")
+    save_game(stw, pw)
+    bw = load_game(pw, ARMORY)
+    check(environment_for(bw).weather is Weather.FOG,
+          "Fixed 天候随存档往返（fog）")
+    check(abs(float(bw.rule_flags.get("crit", 0.0)) - 2.0) < 1e-9,
+          "规则标记 rule_flags 随存档往返")
+    check(bw.spectator is True, "观战标记 spectator 随存档往返")
+
+    # v3.6.1 M2：缺 version 的平铺 v6 档仍可走 6→7；v5 携带的 seed 不丢
+    flat6 = _flatten_v6(raw)
+    flat6.pop("version", None)
+    p6 = _write(tmpdir, "v6_no_version", flat6)
+    try:
+        st_nv = load_game(p6, ARMORY)
+        check(any("v6" in n for n in st_nv.load_notes),
+              "缺 version 的平铺 v6 档按 v6 入口迁移")
+    except Exception as exc:          # noqa: BLE001
+        check(False, f"缺 version 的 v6 档读取失败：{type(exc).__name__}: {exc}")
+
+    v5s = _flatten_v6(raw)
+    v5s["version"] = 5
+    v5s.pop("rng", None)
+    v5s["seed"] = 424242
+    p5s = _write(tmpdir, "v5_with_seed", v5s)
+    try:
+        st_5s = load_game(p5s, ARMORY)
+        check(st_5s.seed == 424242,
+              f"v5 旧档顶层的 seed 被保留（{st_5s.seed}）")
+    except Exception as exc:          # noqa: BLE001
+        check(False, f"v5 带 seed 档读取失败：{type(exc).__name__}: {exc}")
+
+    v7p = os.path.join(ROOT, "tools", "fixtures", "save_v7.json")
+    if os.path.isfile(v7p):
+        try:
+            st_v7 = load_game(v7p, ARMORY)
+            check(st_v7.load_notes == [] and st_v7.turn_count >= 1,
+                  "v7 fixture 可直接读取（无迁移说明）")
+        except Exception as exc:      # noqa: BLE001
+            check(False, f"v7 fixture 读取失败：{type(exc).__name__}: {exc}")
+    # v3.6.0 生成的 v7 档没有 env_track/rule_flags/spectator：按默认值读取
+    legacy7 = json.loads(json.dumps(raw))
+    for k in ("env_track", "rule_flags", "spectator"):
+        legacy7["state"].pop(k, None)
+    try:
+        st_l7 = load_game(_write(tmpdir, "v7_legacy_fields", legacy7), ARMORY)
+        check(st_l7.turn_count >= 1, "缺新字段的旧 v7 档按默认值读取")
+    except Exception as exc:          # noqa: BLE001
+        check(False, f"缺新字段的旧 v7 档读取失败：{type(exc).__name__}: {exc}")
+
     # ------------------------------------------------------------------ #
     print("[5] 无法存档时给出 SaveError")
     naked = GameState(scenario, Side.BLUE, seed=1)   # 故意不设 scenario_path
