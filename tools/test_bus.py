@@ -110,7 +110,13 @@ def test_catalogue() -> None:
     cat = bus_mod.CATALOGUE
     check(cat, f"事件目录非空（{len(cat)} 个事件）")
 
-    orphan = [e for e in cat if e not in mods_mod.HOOK_EVENTS]
+    def ghost_events(catalogue, hooks):
+        return [e for e in catalogue if e not in hooks]
+
+    def bad_signatures(signatures, hooks):
+        return [e for e in hooks if signatures.get(e) != "(ev)"]
+
+    orphan = ghost_events(cat, mods_mod.HOOK_EVENTS)
     check(not orphan, f"通知型事件都登记进 HOOK_EVENTS（缺 {orphan}）")
 
     bad_args = [e for e, fields in bus_mod.MOD_ARGS.items()
@@ -118,8 +124,7 @@ def test_catalogue() -> None:
     check(not bad_args, f"MOD_ARGS 只引用目录里已有的字段（问题 {bad_args}）")
 
     # SDK 2.0：所有钩子统一单个事件对象 (ev)，字段表覆盖 MOD_ARGS
-    bad_sig = [e for e in mods_mod.HOOK_EVENTS
-               if mods_mod.HOOK_SIGNATURES.get(e) != "(ev)"]
+    bad_sig = bad_signatures(mods_mod.HOOK_SIGNATURES, mods_mod.HOOK_EVENTS)
     check(not bad_sig, f"钩子签名统一为 (ev)（异常 {bad_sig}）")
     missing_fields = []
     for event, fields in bus_mod.MOD_ARGS.items():
@@ -132,17 +137,17 @@ def test_catalogue() -> None:
                    if e not in mods_mod.HOOK_SIGNATURES]
     check(not missing_sig, f"每个钩子都有签名（缺 {missing_sig}）")
 
-    # K8（v3.6）：两处变异断言——单改 CATALOGUE / 单改 HOOK_SIGNATURES
-    # 都必须被同一套检查逻辑抓到（防止检查器本身是摆设）。
+    # K8（v3.6 / 重写于 v3.6.1 M7）：真·变异断言——对**同一套检查函数**
+    # 喂入被篡改的副本，必须返回非空结果；不是另写一段同义推导。
     bad_cat = dict(cat)
     bad_cat["ghost_event"] = ("unit",)
-    ghost = [e for e in bad_cat if e not in mods_mod.HOOK_EVENTS]
-    check(bool(ghost), f"变异：只给 CATALOGUE 加事件会被检出（{ghost}）")
+    ghost = ghost_events(bad_cat, mods_mod.HOOK_EVENTS)
+    check(bool(ghost), f"变异：只给 CATALOGUE 加事件会被同一检查函数检出（{ghost}）")
 
-    bad_sig = dict(mods_mod.HOOK_SIGNATURES)
-    bad_sig["turn_start"] = "(state, turn)"
-    sig_bad = [e for e in mods_mod.HOOK_EVENTS if bad_sig.get(e) != "(ev)"]
-    check(bool(sig_bad), f"变异：只改 HOOK_SIGNATURES 会被检出（{sig_bad}）")
+    bad_sigs = dict(mods_mod.HOOK_SIGNATURES)
+    bad_sigs["turn_start"] = "(state, turn)"
+    sig_bad = bad_signatures(bad_sigs, mods_mod.HOOK_EVENTS)
+    check(bool(sig_bad), f"变异：只改 HOOK_SIGNATURES 会被同一检查函数检出（{sig_bad}）")
 
     # 文档里的钩子表必须覆盖全部事件名
     with open(os.path.join(ROOT, "SDK.md"), encoding="utf-8") as f:

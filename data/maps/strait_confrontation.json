@@ -542,6 +542,11 @@
     "template": "pantsir",
     "x": 106,
     "y": 96
+   },
+   {
+    "template": "naval_inf",
+    "x": 51,
+    "y": 31
    }
   ]
  },
@@ -729,7 +734,7 @@
    "facility": "port",
    "hp": 140,
    "owner": "BLUE",
-   "x": 10,
+   "x": 5,
    "y": 40
   },
   {
@@ -800,7 +805,7 @@
    "hp": 85,
    "owner": "BLUE",
    "x": 55,
-   "y": 29
+   "y": 27
   },
   {
    "facility": "radar_site",
@@ -814,7 +819,7 @@
    "hp": 80,
    "owner": "NEUTRAL",
    "x": 61,
-   "y": 54
+   "y": 51
   },
   {
    "facility": "airbase",
@@ -827,7 +832,7 @@
    "facility": "port",
    "hp": 140,
    "owner": "RED",
-   "x": 78,
+   "x": 67,
    "y": 52
   },
   {
@@ -848,7 +853,7 @@
    "facility": "port",
    "hp": 130,
    "owner": "RED",
-   "x": 88,
+   "x": 70,
    "y": 96
   },
   {
@@ -883,7 +888,7 @@
    "facility": "port",
    "hp": 120,
    "owner": "RED",
-   "x": 76,
+   "x": 72,
    "y": 88
   },
   {
@@ -1246,7 +1251,7 @@
   "wwwwwwwwwwcmmmmmmmmmccccccwwwwwwwpphhmmmhpppwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwsssssssssssssppppffffhhhhhhhhhhhhhhhhhmmmmm",
   "wwwwwwwwwwcmmmmmmmmmcccccwwwwcwwwwpppppppppwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwsssssssssssuspppfffffhhhhhhhhhhhhhhmmmmmmmm",
   "wwwwwwwwwwwcmmmmmmmcccccccwwccwwwwwwwpppwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwsssssssssssuuspppfffffhhhhhhhhhhhhhhmmmmmmmm",
-  "wwwwwwwwwwwwcmmmmmccccccccwwwcwwwwwwwwwwwwwwwwwwwwwwpppppppwwwwwwwwwwwwwwwwwwwwwwwwwsssssssssuuuspuuffffffhhhhhhhhhhhhhhmmmmmmmm",
+  "wwwwwwwwwwwwcmmmmmccccccccwwwcwwwwwwwwwwwwwwwwwwwwwwpppcpppwwwwwwwwwwwwwwwwwwwwwwwwwsssssssssuuuspuuffffffhhhhhhhhhhhhhhmmmmmmmm",
   "wwwwwwwwwwwwwccccccccccccwwwwwwwwwwwwwwwwwwwwwwwwwppphhhhhpppwwwwwwwwwwwwwwwwwwwwwwsssssssssussuspupufffffhhhhhhhhhhhhhhmmmmmmmm",
   "wwwwwwwwwwwwwwwwwcccccwwwwwwwwwwwwwwwwwwwwwwwwwwwppphmmmmmhhppwwwwwwwwwwwwwwwwwwwwsssssssssssuusspupppfffffhhhhhhhhhhhhhmmmmmmmm",
   "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwpphmmmmmmmhppwwwwwwwwwwwwwwwwwwwsssssssssssssssuupuuuffffffhhhhfhhhhhhhhhmmmmmm",
@@ -1270,8 +1275,8 @@
   "wwwwwwwwwwhmmmmmmmhwwwwcccccccwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwppppppfffffhfffffffffffffffffpppppssppppppppppffffhhhhhhhhh",
   "wwwwwwwwwwhmmmmmmmhwwwwcccccccwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwpppfffffffffffffffffffffffffffpppppssppppppppppfffffhhhhhhhh",
   "wwwwwwwwwwwhmmmmmmcwwwccccccccwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwfffffffffffffffffffhfffffffffppppppsspssspppppppfffffhhhhhhm",
-  "wwwwwwwwwwwwcmmmccccccccccccccwwwwwwwwwwwwwwwwwwwwwwwwwwwwwpppppwwwfffffffffffffffffffhhhhffffffffpppppssssssppppppffffffhhhhhhm",
-  "wwwwwwwwwwwwwcccccccccccccccccwwwwwwwwwwwwwwwwwwwwwwwwwwwpphhhhpppwffffffffffffffffffhhhhhffffffffpppppsussssppppppfffffffhhhhmm",
+  "wwwwwwwwwwwwcmmmccccccccccccccwwwwwwwwwwwwwwwwwwwwwwwwwwwwwppcppwwwfffffffffffffffffffhhhhffffffffpppppssssssppppppffffffhhhhhhm",
+  "wwwwwwwwwwwwwcccccccccccccccccwwwwwwwwwwwwwwwwwwwwwwwwwwwpphhhhpppwcfffffffffffffffffhhhhhffffffffpppppsussssppppppfffffffhhhhmm",
   "wwwwwwwwwwwwccccccccccccccccccwwwwwwwwwwwwwwwwwwwwwwwwwwwphmmmmmhpwfffffhhhffffffffhhhhhhhhffffffpppppuuusussppppppffffffffhhhmm",
   "wwwwwwwwwwwwwcccccccccccccccccwwwwwwwwwwwwwwwwwwwwwwwwwwphmmmmmmmhmhffffhhhfffffffhhhhhhhhhffffffpppupuuusuuusppppppfffffffhhmmm",
   "wwwwwwwwwcccccccccccccccccccccwwwwwwwwwwwwwwwwwwwwwwwwwwphmmmmmmmhmhffhhhhhffffffffhhhhhhhhffffffppuupuuppssuuppppppffffffhhhmmm",
@@ -1307,7 +1312,7 @@
   "cccccmmmmmmmmmccwwwwwwwwwcccccwwwwwwwwwwwwwwwwwpphmmmmmhppwwwwwwwwwwwwwwffffffhhhhhhhhfuufuuuuuufufhhhhfhhhhhmmmmmmmmmmmmmmmmmmm",
   "ccccccmmmmmmmccwwwwwwwwwwwwcwwwwwwwwwwwwwwwwwwwpphmmmmmhppwwwwwwwwwwwwwwffffffhhhhhhhffffffuuufufuffhffffhhhhhmmmmmmmmmmmmmmmmmm",
   "cccccccccccccwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwpphmmmmmhppwwwwwwwwwwwwwwffffffhhhhhhhffffuuufufuuuffffffffhhhhmmmmmmmmmmmmmmmmmm",
-  "ccccccccccwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwpphhmhhppwwwwwwwwwwwwwwwffffffhhhhhhffffuuffufufuffffffffffhhhhmmmmmmmmmmmmmmmmm",
+  "ccccccccccwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwpphhmhhppwwwwwwwwwwwwwwwcfffffhhhhhhffffuuffufufuffffffffffhhhhmmmmmmmmmmmmmmmmm",
   "cccccccccwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwpppppppwwwwwwwwwwwwwwwwppfffffffhhhfffffufuufuuffffffffffffhhhmmmmmmmmmmmmmmmmm",
   "ccccccccwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwpppfffffffffffffffffuffddffffffffffhhhhhmmmmmmmmmmmmmmmm",
   "ccccccccwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwpppppfffffffffffffdddddddddffffffffffhhhmmmmmmmmmmmmmmmmm",
@@ -1315,7 +1320,7 @@
   "ccccccccwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwppppppfppppdddfffddddddffdffffffffffhhhmmmmmmmmmmmmmmmmmm",
   "ccccccccwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwsppppppppppppdddddddddddffffffffffffhhhhummmmmmmmmmmmmmmmm",
   "ccccccccwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwssppppppppppppdddddddddpfffffffffffhhhhuuuuummmmmmmmmmmmmm",
-  "ccccccccwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwspppppppppsppppppddpppppfffffffffffhuuuhuuuummmmmmmmmmmmmm",
+  "ccccccccwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwcpppppppppsppppppddpppppfffffffffffhuuuhuuuummmmmmmmmmmmmm",
   "cccccccccwwwwwwwwwwwwwwwwwwwwwwwwpppppwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwssppppppppssspppppppppppffffffffffffhhuhuummuummmmmmmmmmmmm",
   "cccccccccwwwwwwwwwwwwwwwwwwwwwwwpphhhppwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwsppppppppssssspppppppppfffffffffffffuuuhuhhummummmmmmmmmmmm",
   "ccccccccccwwwwwwwwwwwwwwwwwwwwwpphmmmhppwwwwwwwwwwwwwwwwwwwwwwwwwwwwsppppppppssdddsssssppppffffffffffffffuuuuuhuuuuummmmmmmmmmmm",

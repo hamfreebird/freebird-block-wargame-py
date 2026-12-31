@@ -153,6 +153,32 @@ def main() -> int:
     n_after = len([u for u in st.units if u.side is Side.BLUE and u.alive])
     check(n_after == n_before, "once 规则不会重复触发")
 
+    # v3.6.1 M3：enabled=false 必须真正停用规则；flag_at_least 读取 set_flag
+    parsed_m3 = hooks.parse_rules([
+        {"id": "off_rule", "enabled": False,
+         "when": {"type": "always"},
+         "then": [{"type": "message", "text": "不应触发-off"}]},
+        {"id": "flag_rule", "when": {"type": "flag_at_least", "text": "crit", "value": 1.0},
+         "then": [{"type": "message", "text": "标记阈值达成"}]},
+    ])
+    check(parsed_m3[0].enabled is False, "enabled=false 被解析为停用")
+    st_m3 = _scenario_with_rules([
+        {"id": "off_rule", "enabled": False,
+         "when": {"type": "always"},
+         "then": [{"type": "message", "text": "不应触发-off"}]},
+        {"id": "flag_rule", "when": {"type": "flag_at_least", "text": "crit", "value": 1.0},
+         "then": [{"type": "message", "text": "标记阈值达成"}]},
+    ])
+    st_m3._run_rules()
+    check(not any("不应触发-off" in e.text for e in st_m3.log),
+          "enabled=false 的规则不执行")
+    check(not any("标记阈值达成" in e.text for e in st_m3.log),
+          "flag_at_least 在标记未达标时不触发")
+    st_m3.rule_flags["crit"] = 1.0
+    st_m3._run_rules()
+    check(any("标记阈值达成" in e.text for e in st_m3.log),
+          "flag_at_least 能读取 rule_flags 并触发")
+
     # ------------------------------------------------------------------ #
     print("--- 容错 ---")
     st2 = _scenario_with_rules([

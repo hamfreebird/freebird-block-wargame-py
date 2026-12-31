@@ -218,14 +218,14 @@ class SettingsPanel:
         if self.cfg.set_theme(tid):
             if self.on_theme:
                 self.on_theme(tid)
-            self.message = f"界面主题：{T.theme_name(tid)}"
+            self.message = tr("ui.settings.msg_theme_fmt") % T.theme_name(tid)
             self.message_color = T.GREEN
 
     def _select_language(self, code: str) -> None:
         if self.cfg.set_language(code):
             if self.on_language:
                 self.on_language(code)
-            self.message = f"界面语言：{language_name(code)}"
+            self.message = tr("ui.settings.msg_language_fmt") % language_name(code)
             self.message_color = T.GREEN
 
     def _select_font_scale(self, scale_id: str) -> None:
@@ -253,8 +253,8 @@ class SettingsPanel:
         self.cfg.set_pref("icon_pack", "" if pid == "__none__" else pid)
         if self.on_icons:
             self.on_icons(self.cfg.pref("icon_pack", ""))
-        name = "内置矢量图形" if pid == "__none__" else pid
-        self.message = f"单位图标包：{name}"
+        name = tr("ui.settings.builtin_icons") if pid == "__none__" else pid
+        self.message = tr("ui.settings.msg_icons_fmt") % name
         self.message_color = T.GREEN
 
     def _select_ai_mode(self, mode: str) -> None:
@@ -283,7 +283,7 @@ class SettingsPanel:
             self.message = ""
         self.capturing = action
         self.message_color = T.AMBER
-        self.message = f"请按下新的按键（当前：{label_for(action)}）"
+        self.message = tr("ui.settings.msg_capture_fmt") % label_for(action)
 
     def _reset_keys(self) -> None:
         self.cfg.reset_keys()
@@ -481,7 +481,7 @@ class SettingsPanel:
         ix = self._option_row(s, r, y, tr("ui.settings_icon_pack"))
         self._icon_buttons = []
         cur = str(self.cfg.pref("icon_pack", "") or "")
-        entries: list[tuple[str, str]] = [("__none__", "内置矢量")]
+        entries: list[tuple[str, str]] = [("__none__", tr("ui.settings.icons_builtin_short"))]
         for p in self._icon_packs:
             entries.append((p.id, p.name))
         for pid, name in entries:
@@ -596,8 +596,8 @@ class SettingsPanel:
         # 分两栏：主动作 / 武器槽
         col_w = (list_r.width - T.m(12)) // 2
         groups = [
-            ("常规操作", [a for a in ALL_ACTIONS if a not in SLOT_ACTIONS]),
-            ("武器快捷槽", list(SLOT_ACTIONS)),
+            (tr("ui.settings.groups_general"), [a for a in ALL_ACTIONS if a not in SLOT_ACTIONS]),
+            (tr("ui.settings.groups_slots"), list(SLOT_ACTIONS)),
         ]
         # 一屏能放几行：标题占一行高的空间，其余按行高均分。
         # 放不下就滚动——**不能静默截断**：玩家看不到「快速保存」绑了什么键，
@@ -676,7 +676,7 @@ class SettingsPanel:
         msg_x = self._btn_reset.right + T.m(12)
         avail = self._btn_close.left - msg_x - T.m(8)
         if conflicts:
-            msg = f"注意：{len(conflicts)} 个按键被多个动作共用，已按列表优先顺序生效"
+            msg = tr("ui.settings.conflict_fmt") % len(conflicts)
             T.draw_text(s, T.ellipsize(msg, 11, avail), (msg_x, by + T.m(9)), 11, T.AMBER)
         elif self.message:
             T.draw_text(s, T.ellipsize(self.message, 11, avail), (msg_x, by + T.m(9)), 11,

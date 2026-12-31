@@ -13,23 +13,23 @@
 本文件是**示例**，放在 ``examples/mods/`` 下不会自动生效——
 想试用就把它复制到用户数据目录的 ``mods/`` 里。
 
-模组文件只需导出一个 ``register(api)`` 函数。``api`` 上可用的方法：
+模组文件导出 ``register(api)``（可选 ``on_load(api)`` / ``on_unload(api)``）。``api`` 上可用的方法：
 
 ===================== ==================================================
 ``api.add_weapon(d)`` 注册一件武器（字段与武器库 JSON 一致）
 ``api.add_unit(d)``   注册一个兵种（字段与武器库 JSON 一致）
 ``api.on(evt, fn)``   订阅规则钩子
-``api.log(msg)``      在加载日志里写一行
+``api.log(msg)``      在 mod_report / --check 里输出一行
 ===================== ==================================================
 
-可用钩子：
+可用钩子（SDK 2.0：回调统一接收一个事件对象 ``ev``）：
 
 ============================ ==================================
-``before_fire``             ``(state, attacker, target, weapon)``
-``after_fire``              ``(state, attacker, target, weapon, result)``
-``modify_damage``           ``(state, attacker, target, weapon, damage)``
-``turn_start``              ``(state, turn)``
-``unit_destroyed``          ``(state, unit)``
+``before_fire``             ``handler(ev)``（ev.attacker/target/weapon）
+``after_fire``              ``handler(ev)``（另含 ev.result）
+``modify_damage``           ``handler(ev)``（返回新伤害值或 None）
+``turn_start``              ``handler(ev)``（ev.turn / ev.state）
+``unit_destroyed``          ``handler(ev)``（ev.unit）
 ============================ ==================================
 """
 from __future__ import annotations

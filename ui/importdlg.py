@@ -168,7 +168,7 @@ class ImportDialog:
             return
         item = self.items[self.index]
         if not item.readable:
-            self.message = f"该包无法读取：{item.error}"
+            self.message = tr("ui.import_dlg.unreadable_fmt") % item.error
             self.message_color = T.RED
             return
         if self.on_import:
@@ -229,8 +229,10 @@ class ImportDialog:
                 name_col = T.TEXT if item.readable else T.TEXT_FAINT
                 T.draw_text(s, item.name[:26], (row.x + 10, row.y + 4), 12, name_col,
                             bold=active)
-                sub = (f"{item.author} · {item.map_count} 张想定 · {item.size_kb} KB"
-                       if item.readable else f"无法读取：{item.error[:28]}")
+                sub = (tr("ui.import_dlg.row_sub_fmt") % (
+                    item.author, item.map_count, item.size_kb)
+                    if item.readable else
+                    tr("ui.import_dlg.row_unreadable_fmt") % item.error[:40])
                 T.draw_text(s, sub, (row.x + 10, row.y + 22), 11,
                             T.TEXT_DIM if item.readable else T.RED)
                 T.draw_text(s, item.mtime, (row.right - 10, row.y + 12), 11, T.TEXT_FAINT,
@@ -241,8 +243,8 @@ class ImportDialog:
         by = r.bottom - self.FOOTER_H + 8
         self._btn_import = pygame.Rect(r.right - 16 - 130, by, 130, 32)
         self._btn_close = pygame.Rect(r.x + 16, by, 96, 32)
-        for b, text, primary in ((self._btn_import, "导入", True),
-                                 (self._btn_close, "取消 [Esc]", False)):
+        for b, text, primary in ((self._btn_import, tr("ui.import_dlg.import"), True),
+                                 (self._btn_close, tr("ui.import_dlg.cancel"), False)):
             hover = b.collidepoint(pygame.mouse.get_pos())
             if primary:
                 fill = T.mix(T.PANEL, T.CYAN, 0.28 if hover else 0.18)

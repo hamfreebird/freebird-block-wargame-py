@@ -1354,3 +1354,45 @@ LLM 简报未泄漏任何未探测敌情；Job Object 强杀父进程后子进�
 - 新增 `MIGRATION_v3.6.md`；`SDK.md` 2.0；README / GAME_GUIDE / AUDIT §11 更新
 - 35 自检全绿；`ruff` 0 告警；`diag 20` 零错误；`smoke_test` 通过；`--check` 通过
 - 四图 `--sim 20`：136:124 / 784:736 / 161:136 / 15:6
+
+---
+
+## v3.6.1 —— 第十二轮审计修复（协议不变）
+
+按 `AUDIT.md`（第十二轮，审计基线 v3.6.0）处理 H1–H5 / M1–M13 / L1–L6；
+协议版本保持不变（存档 v7 / 回放 v4 / SDK 2.0.0 / 想定包 v3 / manifest schema 2）。
+
+### 正确性与生命周期（高优先级）
+- H1 距离场缓存键加入 `unit.side`，修复红蓝工事通行代价串用；补参考 Dijkstra 对照测试
+- H2 存档 v7 增 `env_track` / `rule_flags` / `spectator`；旧 v7 缺字段按默认值读取
+- H3 回放 `CMD_HOLD` 还原 `mp=0.0`，与实机 `_standby` 对齐
+- H4 想定包先整体校验后落盘；`package.json` / `armory.json` 统一限读；非数字 `version` 译为 `PackageError`
+- H5 模组 API 校验前置于代码执行；依赖两阶段校验与文件名顺序无关；退出调用 `on_unload`；单文件模组不再继承父目录 manifest
+
+### 门禁、数据与界面
+- M1 `--check` 模组检查改用 `core.mods.load_all()` 与 `mod_report()`
+- M2 缺 `version` 平铺 v6 走 6→7；v5 顶层 seed 保留；v7 fixture 重生成
+- M3 规则 `enabled` 真正停用；新增 `flag_at_least` 读取 `rule_flags`
+- M4 `verify_integrity` 校验 `turn_offsets`；回放列表显示 `result`；文档口径改为按命令下标跳转
+- M5 港口校验改用 `passable_sea`；两张海峡图 8 个失效港口迁至可停靠海岸
+- M6 导入成功显示 `notes`；`min_game_version` 校验；包内文件统一限额
+- M7 K8 变异断言共享检查函数；回放快照扩展到地块/环境/规则/卫星/GPS/统计；距离场参考对照测试
+- M8 新增 `core/sim.py`（`run_ai_phase` / `run_match`），`--sim` / `simcheck` / 平衡 / 回放统一走实机相位
+- M9 `--baseline` 漂移对比接入 main 门禁；平局不计偏斜；记录 `turns_played`
+- M10 SDK / GAME_GUIDE / MIGRATION / README / 示例模组文档与实现对齐
+- M11 回放 / 导入 / 设置 / 地图标注界面词条化并补 8 语言；编辑器与主题名留 v3.7 WP-14
+- M12 `add_icon` 接入地图与单位卡片；`set_metadata` / `api.log` 可查；id 冲突拒绝；版本匹配修 `=` 与 `^0.0.x`
+- M13 macOS job 用 YAML 锚点复用 verify 步骤；Release 正文去版本硬编码
+
+### 低优先级与平衡
+- L1 清理重复语句与未用变量（`ruff` 0 告警）；L2 损坏存档槽标 `corrupt` 且不可读；
+  L3 `replay_v3_dump.py` 容错；L4 `field_to_goal(limit)` 语义注释；L5 跳过的单位记入 `load_notes`；
+  L6 港口数据与平衡基线重算
+- 统一驱动后海峡对决 17:3 触线；中央岛锚地增派红方海军步兵连 `(51,31)` 后，
+  20 种子：草原 5:12:3 · 海峡 4:16 · 屏障 5:12:3 · 训练场 11:9（最高 80% < 85% 门禁）
+
+### 验证与遗留
+- 35 自检全绿；`ruff` 0；`check_docs` / `check_sdk` / `check_workflows` 通过；
+  `main.py --check` 0 错误；`diag 20` 零错误；`smoke_test` 通过
+- 遗留：回放 v4 `turns`/`commands` 双存体积 +109% 未消（选 M4 方案一）；
+  海峡胜率 80%（WP-15 再校准）；编辑器硬编码中文（WP-14）；WP-11…WP-15 未动

@@ -85,6 +85,11 @@ def test_version_parsing() -> None:
         ("1.0.1", "1.0.0", False),
         # 逗号分隔的多条件
         ("1.0.0", ">=0.9.0, <2.0.0", True),
+        # v3.6.1 M12：单等号与 ^0.0.x 边界
+        ("2.0.0", "=2.0.0", True),
+        ("2.0.1", "=2.0.0", False),
+        ("0.0.3", "^0.0.3", True),
+        ("5.0.0", "^0.0.3", False),
     ]
     bad = []
     for v, spec, expect in cases:
@@ -139,10 +144,15 @@ def test_api_version_gate() -> None:
         _write_pkg(root, "future_mod",
                    {"schema": 2, "id": "future_mod", "version": "2.0.0",
                     "api": ">=9.0.0"})
-        # 1.x 旧 API 模组：拒绝 + 迁移提示
+        # 1.x 旧 API 模组：拒绝 + 迁移提示，且代码不得执行（v3.6.1 H5）
+        marker = os.path.join(root, "legacy_executed.txt")
         _write_pkg(root, "legacy_api",
                    {"schema": 2, "id": "legacy_api", "version": "1.0.0",
-                    "api": ">=1.0.0,<2.0.0"})
+                    "api": ">=1.0.0,<2.0.0"},
+                   main=("def register(api):\n"
+                         f"    open({marker!r}, 'w', encoding='utf-8').write('ran')\n"
+                         "def on_load(api):\n"
+                         f"    open({marker!r}, 'a', encoding='utf-8').write('|load')\n"))
         reg = _mods.ModRegistry()
         reg.load_dirs([root])
         by_id = {m.mod_id: m for m in reg.mods}
@@ -156,6 +166,8 @@ def test_api_version_gate() -> None:
         leg = by_id.get("legacy_api")
         check(leg is not None and not leg.ok and "迁移" in leg.error,
               f"1.x 模组被拒绝并给出迁移提示（{leg.error if leg else '?'}）")
+        check(not os.path.exists(marker),
+              "API 不兼容的模组在拒绝前未执行 register/on_load 代码")
     finally:
         shutil.rmtree(root, ignore_errors=True)
 
@@ -206,6 +218,91 @@ def test_dependencies() -> None:
                   f"拒绝原因说明了缺哪个依赖（{reg2.mods[0].error}）")
         finally:
             shutil.rmtree(root2, ignore_errors=True)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def test_dependency_order() -> None:
+    print("--- 依赖顺序无关（v3.6.1 H5） ---")
+    root = tempfile.mkdtemp()
+    try:
+        _write_pkg(root, "alpha",
+                   {"schema": 2, "id": "alpha", "version": "2.0.0",
+                    "api": ">=2.0.0,<3.0.0",
+                    "requires": {"zeta": ">=2.0.0"}},
+                   main="def register(api):\n    pass\n")
+        _write_pkg(root, "zeta",
+                   {"schema": 2, "id": "zeta", "version": "2.0.0",
+                    "api": ">=2.0.0,<3.0.0"},
+                   main="def register(api):\n    pass\n")
+        reg = _mods.ModRegistry()
+        reg.load_dirs([root])
+        by_id = {m.mod_id: m for m in reg.mods}
+        check(by_id.get("alpha") is not None and by_id["alpha"].ok,
+              f"alphabetically-later 依赖 zeta 正常解析（{by_id.get('alpha').error if by_id.get('alpha') else '?'}）")
+        check(by_id.get("zeta") is not None and by_id["zeta"].ok,
+              "被依赖模组正常加载")
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def test_metadata_icons_conflicts() -> None:
+    print("--- 元数据 / 图标 / 日志 / id 冲突（v3.6.1 M12） ---")
+    from core.loader import load_armory
+    from core.paths import armory_path
+    root = tempfile.mkdtemp()
+    try:
+        d = _write_pkg(
+            root, "meta_mod",
+            {"schema": 2, "id": "meta_mod", "version": "2.0.0",
+             "api": ">=2.0.0,<3.0.0"},
+            main=(
+                "def register(api):\n"
+                "    api.add_unit({'id': 'u_meta', 'name': '元数据兵种', 'domain': 'land',\n"
+                "                 'class': 'infantry', 'hp': 40, 'mp': 3.0, 'cost': 20})\n"
+                "    api.set_metadata('category', 'test')\n"
+                "    api.log('meta_mod 已加载')\n"
+                "    api.add_icon('u_meta', 'icons/u.png')\n"
+            ))
+        os.makedirs(os.path.join(d, "icons"), exist_ok=True)
+        src = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                           "assets", "icon", "icon_32.png")
+        if os.path.isfile(src):
+            shutil.copyfile(src, os.path.join(d, "icons", "u.png"))
+        reg = _mods.ModRegistry()
+        reg.load_dirs([root])
+        check(reg.mods and reg.mods[0].ok, f"meta_mod 加载成功（{reg.errors}）")
+        check(reg.metadata("meta_mod").get("meta_mod", {}).get("category") == "test",
+              "ModRegistry.metadata() 可查询 set_metadata")
+        report = "\n".join(_mods.mod_report(reg))
+        check("meta_mod 已加载" in report, "api.log 消息进入 mod_report（--check 可见）")
+        _mods.set_default_registry(reg)
+        armory = load_armory(armory_path())
+        check(armory.meta.get("mod_metadata", {}).get("meta_mod", {}).get("category") == "test",
+              "元数据落入 armory.meta")
+        check(str(armory.meta.get("mod_icons", {}).get("u_meta", "")).endswith("u.png"),
+              "add_icon 解析为真实文件路径并登记")
+        # 与内置兵种 id 冲突：不覆盖
+        root2 = tempfile.mkdtemp()
+        try:
+            _write_pkg(root2, "evil_mod",
+                       {"schema": 2, "id": "evil_mod", "version": "2.0.0",
+                        "api": ">=2.0.0,<3.0.0"},
+                       main=("def register(api):\n"
+                             "    api.add_unit({'id': 'm1a2', 'name': '劫持坦克',\n"
+                             "                 'domain': 'land', 'class': 'mbt', 'hp': 999, 'mp': 9.0, 'cost': 1})\n"))
+            reg2 = _mods.ModRegistry()
+            reg2.load_dirs([root2])
+            _mods.set_default_registry(reg2)
+            armory2 = load_armory(armory_path())
+            orig_name = armory2.templates["m1a2"].name
+            check("m1a2" in armory2.templates and "劫持" not in orig_name,
+                  "内置兵种未被模组覆盖")
+            check(any("冲突" in e for e in reg2.errors),
+                  f"内置 id 冲突被记录为错误（{reg2.errors[:1]}）")
+        finally:
+            shutil.rmtree(root2, ignore_errors=True)
+            _mods.set_default_registry(reg)
     finally:
         shutil.rmtree(root, ignore_errors=True)
 
@@ -428,6 +525,8 @@ def main() -> int:
     test_manifest()
     test_api_version_gate()
     test_dependencies()
+    test_dependency_order()
+    test_metadata_icons_conflicts()
     test_backward_compat()
     test_public_api()
     test_content_injection()

@@ -88,6 +88,7 @@ CONDITION_TYPES = (
     "weather_is",
     "time_of_day_is",
     "victory_points_lead",    # 某方胜负点领先多少
+    "flag_at_least",          # 规则标记（set_flag）达到阈值（v3.6.1 M3）
     "all", "any", "not",
 )
 
@@ -178,6 +179,12 @@ class Condition:
                 return False
             other = s.foe
             return state.vp[s] - state.vp[other] >= self.value
+        if ctype == "flag_at_least":
+            try:
+                cur = float(getattr(state, "rule_flags", {}).get(self.text, 0.0))
+            except (TypeError, ValueError):
+                return False
+            return cur >= self.value
         if ctype == "unit_near_objective":
             return self._near(state, self.side, enemy=False)
         if ctype == "enemy_near_objective":
@@ -316,6 +323,7 @@ class Rule:
             when=when,
             then=effects,
             once=bool(raw.get("once", True)),
+            enabled=bool(raw.get("enabled", True)),
         )
 
     @property

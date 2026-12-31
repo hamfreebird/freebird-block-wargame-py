@@ -69,24 +69,9 @@ def unit_by_uid(st, uid):
 
 def play_ai_game(seed: int, turns: int = 6):
     """纯 AI 对局——必然触发随机判定，用来验证种子的作用。"""
-    from core.ai import AIPlanner
-    st = new_state(seed)
-    for _ in range(turns):
-        if st.over:
-            break
-        for side in (Side.BLUE, Side.RED):
-            planner = AIPlanner(st, side)
-            guard = 0
-            while planner.pending() and guard < 800:
-                guard += 1
-                act = planner.step(st)
-                if act is None:
-                    break
-                st.apply_ai_action(act)
-            st.resolve_missiles()
-            st.refresh_detection()
-        st._advance_turn()
-    return st
+    from core.sim import run_match
+    sc = load_scenario(MAP, ARMORY)
+    return run_match(sc, seed=seed, turns=turns, player_side=Side.BLUE)
 
 
 def build_command_stream(st) -> CommandLog:
@@ -318,12 +303,53 @@ def test_ui_records_commands() -> None:
     check(st.seed > 0, f"对局带有种子（{st.seed}）")
 
 
+def test_hold_and_offsets() -> None:
+    """v3.6.1 H3/M4：待机回放还原 mp=0；turn_offsets 被篡改必须拒绝。"""
+    print("待机与回放完整性：")
+    import json as _json
+    from core.replay import ReplayError
+    st = new_state(4321)
+    u = next((x for x in st.units if x.side is Side.BLUE and x.alive and x.mp > 0),
+             None)
+    check(u is not None, "找到有机动点的蓝色单位")
+    if u is not None:
+        check(u.mp > 0, f"待机前有机动点（{u.mp:.1f}）")
+        check(apply_command(st, Command(CMD_HOLD, {"uid": u.uid}, st.turn_count)),
+              "CMD_HOLD 成功执行")
+        check(abs(u.mp) < 1e-9, f"CMD_HOLD 将机动点清零（实得 {u.mp:.2f}，与实机一致）")
+    uid = u.uid if u is not None else 1
+    log = CommandLog([
+        Command(CMD_HOLD, {"uid": uid}, 1),
+        Command(CMD_END_TURN, {}, 1),
+        Command(CMD_HOLD, {"uid": uid}, 2),
+    ])
+    rf = ReplayFile(scenario="x.json", seed=1, commands=log.to_list())
+    rf.rebuild_blocks()
+    raw = rf.to_dict()
+    rf2 = ReplayFile.from_dict(raw)
+    try:
+        rf2.verify_integrity()
+        check(True, "合法 v4 回放的 turn_offsets 通过校验")
+    except ReplayError as exc:          # pragma: no cover
+        check(False, f"合法回放被误拒：{exc}")
+    bad = _json.loads(_json.dumps(raw))
+    if bad.get("turn_offsets"):
+        bad["turn_offsets"][0] = 999
+    try:
+        ReplayFile.from_dict(bad).verify_integrity()
+        check(False, "篡改 turn_offsets 的回放应被拒绝")
+    except ReplayError as exc:
+        check("turn_offsets" in str(exc),
+              f"篡改 turn_offsets 被校验拦下（{str(exc)[:30]}）")
+
+
 def main() -> int:
     print("=== 对局回放自检 ===")
     test_command_kinds()
     test_replay_matches()
     test_repeatable_random()
     test_replay_file()
+    test_hold_and_offsets()
     test_ui_records_commands()
     print()
     if FAILED:

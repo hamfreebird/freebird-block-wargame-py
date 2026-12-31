@@ -52,7 +52,6 @@ from typing import Any, Callable, Iterable
 from .mod_manifest import (
     ModManifest,
     describe_spec,
-    find_manifest,
     load_manifest,
     version_matches,
 )
@@ -357,6 +356,8 @@ class LoadedMod:
 
     mod_id: str
     path: str
+    #: 模组目录（解析图标等相对路径用；单文件模组为其所在目录）
+    directory: str = ""
     api: ModAPI = field(default_factory=lambda: ModAPI(""))
     error: str = ""
     #: 已加载的模块对象——钩子函数绑定在它身上，
@@ -366,6 +367,8 @@ class LoadedMod:
     manifest: ModManifest | None = None
     #: 非致命的警告（缺 manifest、API 即将移除等）
     warnings: list[str] = field(default_factory=list)
+    #: 依赖校验是否已执行（延迟到本批模组全部加载后统一检查，v3.6.1 H5）
+    req_validated: bool = False
 
     @property
     def ok(self) -> bool:
@@ -450,7 +453,13 @@ class ModRegistry:
           目录式是 v3.0 SDK 的推荐形态：能带 manifest、图标与语言包。
 
         ``_`` 开头的文件视为私有模块，不加载；非 ``.py`` 文件忽略。
+        依赖校验在本目录全部条目登记完成后统一执行，不受文件名排序影响。
         """
+        loaded = self._load_dir_raw(directory)
+        self._validate_requirements()
+        return loaded
+
+    def _load_dir_raw(self, directory: str) -> list[LoadedMod]:
         loaded: list[LoadedMod] = []
         if not os.path.isdir(directory):
             return loaded
@@ -465,11 +474,11 @@ class ModRegistry:
             full = os.path.join(directory, name)
             if os.path.isdir(full):
                 # 目录式模组
-                entry = self.load_package(full)
+                entry = self._load_package_raw(full)
                 if entry is not None:
                     loaded.append(entry)
             elif name.endswith(".py"):
-                loaded.append(self.load_file(full))
+                loaded.append(self._load_file_raw(full))
         return loaded
 
     def load_package(self, directory: str) -> LoadedMod | None:
@@ -478,14 +487,19 @@ class ModRegistry:
         目录里既没有 ``mod.json`` 也没有 ``main.py`` 时返回 ``None``
         ——那不是模组，只是个普通文件夹。
         """
+        entry = self._load_package_raw(directory)
+        self._validate_requirements()
+        return entry
+
+    def _load_package_raw(self, directory: str) -> LoadedMod | None:
         manifest = load_manifest(directory)
         entry_name = manifest.entry if (manifest and manifest.ok) else "main.py"
         entry_path, entry_err = resolve_entry(directory, entry_name)
         if entry_err:
             m = manifest or ModManifest(mod_id=os.path.basename(directory))
             mod_id = m.mod_id or os.path.basename(directory)
-            entry = LoadedMod(mod_id=mod_id, path=entry_name, manifest=m,
-                              error=entry_err)
+            entry = LoadedMod(mod_id=mod_id, path=entry_name, directory=directory,
+                              manifest=m, error=entry_err)
             self.mods.append(entry)
             self.errors.append(f"{mod_id}: {entry.error}")
             return entry
@@ -494,8 +508,8 @@ class ModRegistry:
         if manifest is not None and not manifest.ok:
             # 2.0：1.x / 缺 api 的 manifest 拒绝加载，不执行任何模组代码
             mod_id = manifest.mod_id or os.path.basename(directory)
-            entry = LoadedMod(mod_id=mod_id, path=entry_path, manifest=manifest,
-                              error=manifest.error)
+            entry = LoadedMod(mod_id=mod_id, path=entry_path, directory=directory,
+                              manifest=manifest, error=manifest.error)
             self.mods.append(entry)
             self.errors.append(f"{mod_id}: {entry.error}")
             return entry
@@ -503,8 +517,8 @@ class ModRegistry:
             # 有 manifest 但入口缺失——记录错误
             m = manifest or ModManifest(mod_id=os.path.basename(directory))
             mod_id = m.mod_id or os.path.basename(directory)
-            entry = LoadedMod(mod_id=mod_id, path=entry_path, manifest=m,
-                              error=f"模组缺少入口文件 '{entry_name}'")
+            entry = LoadedMod(mod_id=mod_id, path=entry_path, directory=directory,
+                              manifest=m, error=f"模组缺少入口文件 '{entry_name}'")
             self.mods.append(entry)
             self.errors.append(f"{mod_id}: {entry.error}")
             return entry
@@ -516,22 +530,37 @@ class ModRegistry:
 
     def load_file(self, path: str) -> LoadedMod:
         """加载单个模组文件。异常被隔离——坏模组不该拖垮整个游戏。"""
+        entry = self._load_file_raw(path)
+        self._validate_requirements()
+        return entry
+
+    def _load_file_raw(self, path: str) -> LoadedMod:
         mod_id = os.path.splitext(os.path.basename(path))[0]
-        # 单文件模组也可能旁边放着 mod.json（放在父目录）
-        manifest = find_manifest(os.path.dirname(path))
-        entry = self._load_module(mod_id, path, manifest,
-                                  os.path.dirname(path) if manifest else "")
+        directory = os.path.dirname(path)
+        # 只有同目录 manifest 的 entry 指向本文件时才采用（v3.6.1 M12：
+        # 不再向上找父目录 manifest，避免单文件模组继承无关的 api/requires）
+        manifest = load_manifest(directory)
+        if manifest is not None:
+            target = (manifest.entry or "main.py").replace("\\", "/")
+            if not manifest.ok or os.path.basename(target) != os.path.basename(path):
+                manifest = None
+        entry = self._load_module(mod_id, path, manifest, directory)
         self.mods.append(entry)
         return entry
 
     def _load_module(self, mod_id: str, path: str,
                      manifest: ModManifest | None,
                      directory: str) -> LoadedMod:
-        """实际的加载流程：读文件 → 执行 → 调 register(api) → 校验。"""
-        entry = LoadedMod(mod_id=mod_id, path=path, manifest=manifest)
+        """实际的加载流程：校验 manifest/API → 读文件 → 执行 → 调 register(api)。"""
+        entry = LoadedMod(mod_id=mod_id, path=path, directory=directory,
+                          manifest=manifest)
         if manifest is not None and not manifest.ok:
             entry.error = manifest.error
             self.errors.append(f"{mod_id}: {entry.error}")
+            return entry
+        # v3.6.1 H5：API 兼容性校验必须在执行任何模组代码之前完成
+        self._check_api_version(entry)
+        if not entry.ok:
             return entry
         try:
             spec = importlib.util.spec_from_file_location(f"bwmod_{mod_id}", path)
@@ -551,9 +580,6 @@ class ModRegistry:
                 on_load(api)
             entry.api = api
             entry.module = module
-            # -- 校验：API 版本与依赖 --
-            self._check_api_version(entry)
-            self._check_requirements(entry)
         except Exception as exc:
             entry.error = f"{type(exc).__name__}: {exc}"
             self.errors.append(f"{mod_id}: {entry.error}")
@@ -562,7 +588,7 @@ class ModRegistry:
         return entry
 
     def _check_api_version(self, entry: LoadedMod) -> None:
-        """校验模组声明的 API 兼容范围。
+        """校验模组声明的 API 兼容范围（在执行模组代码之前）。
 
         不匹配时**拒绝加载**（置 error）——继续加载只会在半个回合后
         以更难懂的方式崩掉。
@@ -576,36 +602,55 @@ class ModRegistry:
         if version_matches(API_VERSION, m.api):
             return
         entry.error = (f"模组要求 API {describe_spec(m.api)}，"
-                       f"当前游戏提供 {API_VERSION}；1.x 模组需按 SDK.md 迁移指南升级到 2.0")
+                       f"当前游戏提供 {API_VERSION}；"
+                       f"1.x 模组需按 SDK.md 迁移指南升级到 2.0，要求更高版本请升级游戏")
         entry.warnings.append(entry.error)
         self.errors.append(f"{entry.mod_id}: {entry.error}")
 
-    def _check_requirements(self, entry: LoadedMod) -> None:
-        """校验依赖：前置模组是否已加载且版本匹配。"""
+    def _req_error(self, entry: LoadedMod, loaded: dict[str, LoadedMod]) -> str:
         reqs = dict(entry.api.requires)
         if entry.manifest and entry.manifest.ok:
             reqs.update(entry.manifest.requires)
-        if not reqs:
-            return
-        loaded = {m.mod_id: m for m in self.mods if m.ok}
         for dep_id, spec in reqs.items():
             dep = loaded.get(dep_id)
             if dep is None:
-                entry.error = f"缺少依赖模组 '{dep_id}'"
-                entry.warnings.append(entry.error)
-                self.errors.append(f"{entry.mod_id}: {entry.error}")
-                return
+                return f"缺少依赖模组 '{dep_id}'"
             if spec and not version_matches(dep.version, spec):
-                entry.error = (f"依赖 '{dep_id}' 版本不满足："
-                               f"需要 {describe_spec(spec)}，实际 {dep.version}")
-                entry.warnings.append(entry.error)
-                self.errors.append(f"{entry.mod_id}: {entry.error}")
-                return
+                return (f"依赖 '{dep_id}' 版本不满足："
+                        f"需要 {describe_spec(spec)}，实际 {dep.version}")
+        return ""
 
+    def _validate_requirements(self) -> None:
+        """对本批已加载模组统一校验依赖（v3.6.1 H5：与文件名排序无关）。"""
+        for _ in range(len(self.mods) + 2):
+            loaded = {m.mod_id: m for m in self.mods if m.ok}
+            progressed = False
+            had_error = False
+            for entry in self.mods:
+                if not entry.ok or entry.req_validated:
+                    continue
+                err = self._req_error(entry, loaded)
+                if err:
+                    entry.error = err
+                    entry.warnings.append(err)
+                    self.errors.append(f"{entry.mod_id}: {err}")
+                    progressed = True
+                    had_error = True
+                else:
+                    entry.req_validated = True
+                    progressed = True
+            if not progressed:
+                break
+            if had_error:
+                # 有模组因依赖失败退出：让已通过者重算一次，避免依赖已失败者
+                for e in self.mods:
+                    if e.ok:
+                        e.req_validated = False
 
     def load_dirs(self, directories: Iterable[str]) -> None:
         for d in directories:
-            self.load_dir(d)
+            self._load_dir_raw(d)
+        self._validate_requirements()
 
     # -- 内容注入 ---------------------------------------------------------
     def apply_to_armory(self, armory) -> int:
@@ -613,6 +658,9 @@ class ModRegistry:
 
         返回注入的条目数。解析失败只跳过该条目并记录错误——
         一个写错的兵种不该让整个武器库加载失败。
+
+        v3.6.1 M12：与内置内容或其它模组的 id 冲突时**不覆盖**，记入
+        ``self.errors`` 并跳过；图标与元数据也在此处落到 ``armory.meta``。
         """
         from .loader import _parse_sensor, _parse_unit, _parse_weapon
 
@@ -628,17 +676,21 @@ class ModRegistry:
                     sid = str(sd.get("id", ""))
                     if not sid:
                         raise ModError("传感器缺少 id")
+                    if sid in armory.sensors:
+                        raise ModError(f"传感器 id 冲突：'{sid}' 已存在")
                     armory.sensors[sid] = _parse_sensor(sd, f"mod:{entry.mod_id}")
                     count += 1
                 except Exception as exc:
                     self.errors.append(
                         f"{entry.mod_id}: 传感器 {sd.get('id')} 无效：{exc}")
-                except Exception as exc:
-                    self.errors.append(
-                        f"{entry.mod_id}: 传感器 {sd.get('id')} 无效：{exc}")
             for wd in entry.api.weapons:
                 try:
+                    wid = str(wd.get("id", ""))
+                    if wid and wid in armory.weapons:
+                        raise ModError(f"武器 id 冲突：'{wid}' 已存在")
                     w = _parse_weapon(wd, f"mod:{entry.mod_id}")
+                    if w.id in armory.weapons:
+                        raise ModError(f"武器 id 冲突：'{w.id}' 已存在")
                     armory.weapons[w.id] = w
                     count += 1
                 except Exception as exc:
@@ -646,7 +698,12 @@ class ModRegistry:
                         f"{entry.mod_id}: 武器 {wd.get('id')} 无效：{exc}")
             for ud in entry.api.units:
                 try:
+                    uid = str(ud.get("id", ""))
+                    if uid and uid in armory.templates:
+                        raise ModError(f"兵种 id 冲突：'{uid}' 已存在")
                     t = _parse_unit(ud, 0, armory.weapons, armory.sensors)
+                    if t.id in armory.templates:
+                        raise ModError(f"兵种 id 冲突：'{t.id}' 已存在")
                     armory.templates[t.id] = t
                     count += 1
                 except Exception as exc:
@@ -657,11 +714,36 @@ class ModRegistry:
                     lo = self._parse_mount(md, entry.mod_id, armory)
                     if lo:
                         presets = armory.meta.setdefault("presets", {})
-                        presets.setdefault("loadouts", []).append(lo)
+                        loadouts = presets.setdefault("loadouts", [])
+                        mid = str(lo.get("id", ""))
+                        if mid and any(str(x.get("id", "")) == mid for x in loadouts):
+                            raise ModError(f"挂载 id 冲突：'{mid}' 已存在")
+                        loadouts.append(lo)
                         count += 1
                 except Exception as exc:
                     self.errors.append(
                         f"{entry.mod_id}: 挂载 {md.get('id')} 无效：{exc}")
+            # v3.6.1 M12：元数据与图标真正落到武器库（此前只存进 ModAPI 没人读）
+            try:
+                if entry.api.metadata:
+                    armory.meta.setdefault("mod_metadata", {})[entry.mod_id] = \
+                        dict(entry.api.metadata)
+                base = os.path.realpath(entry.directory or os.path.dirname(entry.path))
+                for unit_id, rel in entry.api.icons.items():
+                    rel_s = str(rel).replace("\\", "/")
+                    target = os.path.realpath(os.path.join(base, rel_s))
+                    try:
+                        inside = os.path.commonpath([base, target]) == base
+                    except ValueError:
+                        inside = False
+                    if not inside:
+                        raise ModError(f"图标路径跳出模组目录：'{rel_s}'")
+                    if not os.path.isfile(target):
+                        raise ModError(f"图标文件不存在：'{rel_s}'")
+                    armory.meta.setdefault("mod_icons", {})[str(unit_id)] = target
+                    count += 1
+            except Exception as exc:
+                self.errors.append(f"{entry.mod_id}: 图标/元数据无效：{exc}")
         return count
 
     @staticmethod
@@ -754,6 +836,17 @@ class ModRegistry:
         return count
 
     # -- 查询 -------------------------------------------------------------
+    def metadata(self, mod_id: str | None = None) -> dict[str, dict[str, Any]]:
+        """按模组 id 查询 ``api.set_metadata`` 写入的元数据（v3.6.1 M12）。"""
+        out: dict[str, dict[str, Any]] = {}
+        for m in self.mods:
+            if not m.ok:
+                continue
+            if mod_id is not None and m.mod_id != mod_id:
+                continue
+            out[m.mod_id] = dict(m.api.metadata)
+        return out
+
     @property
     def ok_count(self) -> int:
         return sum(1 for m in self.mods if m.ok)
@@ -869,6 +962,8 @@ def mod_report(registry: ModRegistry | None = None) -> list[str]:
             lines.append("  ".join(bits))
             for w in entry.warnings:
                 lines.append(f"    ⚠ {w}")
+            for msg in getattr(entry.api, "messages", []):
+                lines.append(f"      {msg}")
         else:
             lines.append(f"{entry.mod_id}：{entry.error}")
     for err in reg.errors:

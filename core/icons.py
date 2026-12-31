@@ -234,6 +234,26 @@ def icon_bitmap(cls: UnitClass, color: tuple[int, int, int], size: int):
     return bmp
 
 
+def unit_icon_bitmap(template_id: str, override_path: str | None,
+                     color: tuple[int, int, int], size: int):
+    """模组为单个兵种指定的图标（v3.6.1 M12：``ModAPI.add_icon`` 的消费者）。
+
+    与图标包同样是“白色素材 + 运行时着色”；文件缺失/损坏时返回 None，
+    调用方回退到图标包或内置矢量图形。
+    """
+    if not override_path or not template_id:
+        return None
+    key = ("mod", str(template_id), str(override_path), tuple(color), size)
+    if key in _bitmap_cache:
+        return _bitmap_cache[key]
+    bmp = _load_bitmap(str(override_path), size, color) \
+        if os.path.isfile(str(override_path)) else None
+    if len(_bitmap_cache) > _bitmap_limit:
+        _bitmap_cache.clear()
+    _bitmap_cache[key] = bmp
+    return bmp
+
+
 def clear_cache() -> None:
     """清空位图缓存（切换图标包或换肤后调用）。"""
     _bitmap_cache.clear()
@@ -249,6 +269,6 @@ def pack_summary(pack: IconPack) -> str:
 
 __all__ = [
     "IconPackError", "IconPack", "list_packs", "load_pack", "find_pack",
-    "icon_bitmap", "clear_cache", "pack_summary",
+    "icon_bitmap", "unit_icon_bitmap", "clear_cache", "pack_summary",
     "set_current_pack", "current_pack_id",
 ]

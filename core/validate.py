@@ -148,22 +148,23 @@ def validate_scenario(source) -> ValidationReport:
 
 
 def _check_facilities(rep: ValidationReport, scenario) -> None:
-    """港口必须邻接水域，否则是永不生效的死设施（v3.4.4）。
+    """港口必须位于舰艇可停靠的地块（水域/滩涂），否则是死设施（v3.6.1 M5）。
 
     只报提示不报错——这是关卡设计问题，改坐标会改变补给与平衡，
     应由关卡作者决定，而不是被校验器强制改数据。
+
+    判定用 ``passable_sea`` 而不是「四邻是否有水域」：舰艇补给要求单位
+    站在港口格上（core/facility.py），港口在 urban/forest 等陆地上时即使
+    临水也无法停靠；反之滩涂港口即使不直接邻水也可从相连滩涂驶入。
     """
     md = scenario.map
     for t in md.iter_tiles():
         if t.facility is not Facility.PORT:
             continue
-        near_water = any(
-            0 <= t.x + dx < md.width and 0 <= t.y + dy < md.height
-            and md.at(t.x + dx, t.y + dy).terrain is Terrain.WATER
-            for dx, dy in ((0, 1), (0, -1), (1, 0), (-1, 0)))
-        if not near_water:
+        if not t.passable_sea:
             rep.add("warn", "port_inland",
-                    f"港口 ({t.x},{t.y}) 不邻接水域，无法补给舰艇", t.x, t.y)
+                    f"港口 ({t.x},{t.y}) 位于{md.at(t.x, t.y).terrain.label}，"
+                    f"舰艇无法停靠，不能补给/维修舰艇", t.x, t.y)
 
 
 def _check_units(rep: ValidationReport, scenario) -> None:
@@ -490,7 +491,6 @@ def _check_tactics(rep: ValidationReport, scenario) -> None:
 
 def _check_balance(rep: ValidationReport, scenario) -> None:
     """兵力配比。"""
-    armory = scenario.armory
     blue = [u for u in scenario.units if u.side is Side.BLUE]
     red = [u for u in scenario.units if u.side is Side.RED]
     if not blue or not red:

@@ -47,16 +47,26 @@ def dump(path: str) -> int:
         print("  commands 字段不是数组，无法导出命令。")
         return 0
     by_turn: dict[int, list[dict]] = {}
+    bad_turns = 0
     for c in cmds:
         if not isinstance(c, dict):
+            bad_turns += 1
             continue
-        by_turn.setdefault(int(c.get("turn", 0) or 0), []).append(c)
-    print(f"  命令总数：{len(cmds)}")
+        try:
+            turn = int(c.get("turn", 0) or 0)
+        except (TypeError, ValueError):
+            turn = 0
+            bad_turns += 1
+        by_turn.setdefault(turn, []).append(c)
+    print(f"  命令总数：{len(cmds)}" + (f"（{bad_turns} 条格式异常）" if bad_turns else ""))
     for turn in sorted(by_turn):
         print(f"  -- 第 {turn} 回合 --")
         for c in by_turn[turn]:
             args = c.get("args") or {}
-            bits = " ".join(f"{k}={v}" for k, v in args.items())
+            if isinstance(args, dict):
+                bits = " ".join(f"{k}={v}" for k, v in args.items())
+            else:
+                bits = f"<args 格式异常：{type(args).__name__}>"
             print(f"    {c.get('kind', '?')} {bits}".rstrip())
     return 0
 

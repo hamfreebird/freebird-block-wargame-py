@@ -1771,7 +1771,6 @@ class GameState:
 
     def satellite_overhead(self, sat: Unit, turn: int | None = None) -> bool:
         """卫星本回合是否处于有效过顶窗口（星下点进入战区）。"""
-        t = self.turn_count if turn is None else turn
         return 0 <= sat.x < self.map.width
 
     def _tick_satellites(self) -> None:

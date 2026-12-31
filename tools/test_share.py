@@ -180,6 +180,53 @@ def test_package() -> None:
         check("高于当前程序支持" in str(exc), "更高格式版本给出明确原因")
 
 
+    # v3.6.1 H4：坏 armory.json 必须在校验阶段被拦住，地图不得先落盘
+    bad_arm = os.path.join(_TMP, "pkg", "bad_armory.bwscn")
+    with zipfile.ZipFile(bad_arm, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("maps/" + os.path.basename(MAP), open(MAP, "rb").read())
+        z.writestr("armory.json", b"{ this is not json")
+        z.writestr("package.json", json.dumps({
+            "format": "bwscn", "version": 3, "name": "坏武器库",
+            "maps": [os.path.basename(MAP)],
+        }, ensure_ascii=False))
+    target_ba = os.path.join(_TMP, "maps_bad_armory")
+    try:
+        _pkg.import_package(bad_arm, target_ba, ARMORY, merge_armory=True)
+        check(False, "坏 armory.json 的包应被拒绝")
+    except _pkg.PackageError as exc:
+        check("armory" in str(exc), "坏 armory.json 抛出 PackageError")
+    check(not os.path.isdir(target_ba) or not os.listdir(target_ba),
+          "坏 armory.json 的包没有覆盖/写入任何地图")
+
+    # v3.6.1 H4：清单 version 非数字 → PackageError（不得泄漏 ValueError）
+    bad_ver = os.path.join(_TMP, "pkg", "bad_version.bwscn")
+    with zipfile.ZipFile(bad_ver, "w") as z:
+        z.writestr("package.json", json.dumps({
+            "format": "bwscn", "version": "abc", "name": "坏版本", "maps": [],
+        }, ensure_ascii=False))
+    try:
+        _pkg.inspect_package(bad_ver)
+        check(False, "非数字 version 应被拒绝")
+    except _pkg.PackageError as exc:
+        check("version" in str(exc), f"非数字 version 翻译为 PackageError（{str(exc)[:30]}）")
+    except Exception as exc:          # noqa: BLE001
+        check(False, f"非数字 version 泄漏了 {type(exc).__name__}: {exc}")
+
+    # v3.6.1 M6：min_game_version 高于当前程序 → 拒绝
+    future_min = os.path.join(_TMP, "pkg", "future_min.bwscn")
+    with zipfile.ZipFile(future_min, "w") as z:
+        z.writestr("maps/" + os.path.basename(MAP), open(MAP, "rb").read())
+        z.writestr("package.json", json.dumps({
+            "format": "bwscn", "version": 3, "name": "未来版本包",
+            "maps": [os.path.basename(MAP)], "min_game_version": "99.0.0",
+        }, ensure_ascii=False))
+    try:
+        _pkg.import_package(future_min, os.path.join(_TMP, "maps_fmin"), ARMORY,
+                            merge_armory=False)
+        check(False, "min_game_version 过高的包应被拒绝")
+    except _pkg.PackageError as exc:
+        check("要求游戏版本" in str(exc), "min_game_version 过高给出明确拒绝")
+
     # v3 想定包：可内嵌 v4 回放
     from core.commands import CMD_HOLD, Command, CommandLog
     from core.engine import GameState
@@ -232,6 +279,13 @@ def test_replay_share() -> None:
     rf.save(path)
     back = ReplayFile.load(path)
     check(back.seed == rf.seed and back.kind == rf.kind, "种子与类型往返一致")
+    try:
+        from ui.replaydlg import scan_replays
+        items = scan_replays(os.path.dirname(path))
+        check(any(it.result.get("vp") for it in items),
+              "回放列表读到 result 摘要（v3.6.1 M4）")
+    except Exception as exc:          # noqa: BLE001
+        check(False, f"回放列表读取 result 失败：{type(exc).__name__}: {exc}")
     check(back.scenario_data is not None and back.scenario_sha256 == rf.scenario_sha256,
           "内嵌想定与指纹往返一致")
     check(back.compat_note() == "", "同版本回放无兼容提示")

@@ -32,7 +32,7 @@ import zipfile
 from dataclasses import dataclass, field
 from typing import Any
 
-from .version import GAME_VERSION, compat_note
+from .version import GAME_VERSION, compat_note, compare as _compare_version
 
 PACKAGE_FORMAT = "bwscn"
 PACKAGE_VERSION = 3
@@ -97,7 +97,11 @@ class PackageManifest:
         fmt = str(d.get("format", ""))
         if fmt != PACKAGE_FORMAT:
             raise PackageError(f"不是有效的想定包（format='{fmt}'）")
-        ver = int(d.get("version", 0))
+        raw_ver = d.get("version", 0)
+        try:
+            ver = int(raw_ver)
+        except (TypeError, ValueError):
+            raise PackageError(f"清单的 version 字段不是整数：{raw_ver!r}") from None
         if ver > PACKAGE_VERSION:
             raise PackageError(
                 f"想定包格式版本 {ver} 高于当前程序支持的 {PACKAGE_VERSION}，"
@@ -105,9 +109,15 @@ class PackageManifest:
         maps = d.get("maps", [])
         if not isinstance(maps, list):
             raise PackageError("清单格式错误：maps 必须是数组")
-        tags = d.get("tags", [])
-        if isinstance(tags, str):
-            tags = [t.strip() for t in tags.split(",") if t.strip()]
+        tags_raw = d.get("tags", [])
+        if isinstance(tags_raw, str):
+            tags = [t.strip() for t in tags_raw.split(",") if t.strip()]
+        elif isinstance(tags_raw, (list, tuple)):
+            tags = [str(t) for t in tags_raw]
+        elif tags_raw is None:
+            tags = []
+        else:
+            raise PackageError("清单的 tags 字段必须是数组")
         files = d.get("files", [])
         if not isinstance(files, list):
             files = []
@@ -296,6 +306,20 @@ def export_package(map_paths: list[str], armory_path: str, out_path: str,
 # --------------------------------------------------------------------------- #
 # 导入
 # --------------------------------------------------------------------------- #
+def _read_entry(z: zipfile.ZipFile, name: str,
+                limit: int = MAX_ENTRY_BYTES) -> bytes:
+    """有上限地读取一个包内文件（v3.6.1 M6：清单/武器库同样受 K7 限额保护）。"""
+    info = z.getinfo(name)
+    if info.file_size > limit:
+        raise PackageError(
+            f"想定包内文件过大（{info.file_size} 字节，上限 {limit}）：{name}")
+    with z.open(name) as f:
+        data = f.read(limit + 1)
+    if len(data) > limit:
+        raise PackageError(f"想定包内文件解压后超限：{name}")
+    return data
+
+
 def inspect_package(path: str) -> PackageManifest:
     """只读取清单，不解压——用于浏览与校验。"""
     if not os.path.isfile(path):
@@ -304,11 +328,13 @@ def inspect_package(path: str) -> PackageManifest:
         with zipfile.ZipFile(path, "r") as z:
             if "package.json" not in z.namelist():
                 raise PackageError("想定包缺少 package.json")
-            with z.open("package.json") as f:
-                data = json.loads(f.read().decode("utf-8"))
+            blob = _read_entry(z, "package.json")
+            data = json.loads(blob.decode("utf-8"))
+    except PackageError:
+        raise
     except zipfile.BadZipFile:
         raise PackageError("文件不是有效的 zip（想定包应为 .bwscn 结尾的 zip）") from None
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise PackageError(f"读取清单失败：{exc}") from None
     return PackageManifest.from_dict(data)
 
@@ -319,51 +345,39 @@ def import_package(path: str, maps_target: str, armory_path: str,
 
     地图直接写入 `maps_target`；武器覆盖按 id 合并进 `armory_path`（不删除既有条目）。
 
-    写入磁盘**之前**先校验校验和与 JSON 结构：传输中损坏的包应该在
-    落地前被拦住，而不是先覆盖掉同名的好想定再报错。
+    v3.6.1 H4：全部内容（地图 / 武器库 / 回放 / 版本下限）先读入内存并完成
+    校验，确认无误后才合并武器库与写入地图——坏包不会覆盖掉同名的好想定。
     """
     manifest = inspect_package(path)
-    os.makedirs(maps_target, exist_ok=True)
+    min_req = (manifest.min_game_version or "").strip()
+    if min_req and _compare_version(GAME_VERSION, min_req) < 0:
+        raise PackageError(
+            f"该想定包要求游戏版本 ≥ v{min_req}（当前 v{GAME_VERSION}），"
+            f"请升级游戏后再导入")
 
     added: list[str] = []
     replaced: list[str] = []
     units: list[dict] = []
     notes: list[str] = []
     replay_version = 0
+    armory_payload: dict | None = None
+    payloads: list[tuple[str, bytes]] = []
     try:
         with zipfile.ZipFile(path, "r") as z:
             names = z.namelist()
             # 先整体读进内存并校验，再统一落盘
-            payloads: list[tuple[str, bytes]] = []
             for arc in manifest.maps:
                 # 清单里存的是文件名，包内路径为 maps/<文件名>；两者都接受
                 cand = arc if arc in names else f"maps/{os.path.basename(arc)}"
                 if cand not in names:
                     raise PackageError(f"清单声明的地图 '{arc}' 不在包内")
-                info = z.getinfo(cand)
-                if info.file_size > MAX_ENTRY_BYTES:
-                    raise PackageError(
-                        f"想定包内文件过大（{info.file_size} 字节，上限 "
-                        f"{MAX_ENTRY_BYTES}）：{cand}")
-                with z.open(cand) as f:
-                    data = f.read(MAX_ENTRY_BYTES + 1)
-                if len(data) > MAX_ENTRY_BYTES:
-                    raise PackageError(f"想定包内文件解压后超限：{cand}")
+                data = _read_entry(z, cand)
                 _verify(manifest, cand, data)
                 _validate_map_blob(data, os.path.basename(cand))
                 payloads.append((os.path.basename(cand), data))
 
-            for base, data in payloads:
-                target = os.path.join(maps_target, base)
-                if os.path.isfile(target):
-                    replaced.append(base)
-                with open(target, "wb") as fdst:
-                    fdst.write(data)
-                added.append(base)
-
             if "armory.json" in names:
-                with z.open("armory.json") as f:
-                    raw = f.read()
+                raw = _read_entry(z, "armory.json")
                 _verify(manifest, "armory.json", raw)
                 try:
                     payload = json.loads(raw.decode("utf-8"))
@@ -371,29 +385,40 @@ def import_package(path: str, maps_target: str, armory_path: str,
                     raise PackageError(f"包内 armory.json 不是合法 JSON：{exc}") from None
                 if not isinstance(payload, dict):
                     raise PackageError("包内 armory.json 格式错误：应为对象")
-                units = payload.get("units", [])
-                if merge_armory:
-                    _merge_armory(armory_path, payload)
+                units_raw = payload.get("units", [])
+                if not isinstance(units_raw, list):
+                    raise PackageError("包内 armory.json 的 units 字段应为数组")
+                units = units_raw
+                armory_payload = payload
 
             # v3（WP-4）：检查包内回放。v3 回放断代——不阻止导入，
             # 但要明确告知「想定可导入、回放不可播」。
-            replay_version = 0
             if "replay.bwrep" in names:
-                info = z.getinfo("replay.bwrep")
-                if info.file_size > MAX_ENTRY_BYTES:
-                    raise PackageError(f"包内回放文件过大：{info.file_size} 字节")
-                with z.open("replay.bwrep") as f:
-                    rdata = f.read(MAX_ENTRY_BYTES + 1)
+                rdata = _read_entry(z, "replay.bwrep")
                 _verify(manifest, "replay.bwrep", rdata)
                 try:
                     robj = json.loads(rdata.decode("utf-8"))
                     replay_version = int(robj.get("version", 0))
-                except (UnicodeDecodeError, json.JSONDecodeError, ValueError, AttributeError):
+                except (UnicodeDecodeError, json.JSONDecodeError, ValueError,
+                        TypeError, AttributeError):
                     replay_version = 0
                 if replay_version and replay_version < 4:
                     notes.append(
                         f"包内回放为旧格式 v{replay_version}，已在 v3.6 停用不可播放；"
                         "想定仍可导入，观看旧回放请使用 v3.5.11 或重新录制")
+
+        # ---- 校验全部通过，才开始落盘 ----
+        if armory_payload is not None and merge_armory:
+            _merge_armory(armory_path, armory_payload)
+        if payloads:
+            os.makedirs(maps_target, exist_ok=True)
+        for base, data in payloads:
+            target = os.path.join(maps_target, base)
+            if os.path.isfile(target):
+                replaced.append(base)
+            with open(target, "wb") as fdst:
+                fdst.write(data)
+            added.append(base)
     except PackageError:
         raise
     except zipfile.BadZipFile:
